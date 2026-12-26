@@ -59,5 +59,9 @@ export async function POST(request: Request) {
     return jsonError(result.error ?? "Could not save response.", 400);
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    notificationDelivered: result.notificationDelivered ?? false,
+    alreadyResponded: result.alreadyResponded ?? false,
+  });
 }

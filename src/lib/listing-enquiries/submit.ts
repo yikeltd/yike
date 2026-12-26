@@ -3,6 +3,7 @@ import { captureListingLead } from "@/lib/listing-leads/capture";
 import { validateLeadRequest } from "@/lib/leads/validation";
 import { generateLeadReference } from "@/lib/leads/reference";
 import { normalizeEnquiryMessage } from "./validation";
+import { listingBelongsToSeller } from "./access";
 
 export type SubmitMessageEnquiryResult =
   | { ok: true; enquiryId: string; yikeReference: string }
@@ -36,6 +37,16 @@ export async function submitMessageListingEnquiry(
       code: "self_enquiry",
       status: 400,
       message: "You cannot enquire on your own listing.",
+    };
+  }
+
+  const ownerOk = await listingBelongsToSeller(supabase, input.listingId, input.agentId);
+  if (!ownerOk) {
+    return {
+      ok: false,
+      code: "agent_listing_mismatch",
+      status: 400,
+      message: "Invalid listing or seller.",
     };
   }
 

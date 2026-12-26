@@ -18,6 +18,7 @@ import {
   getMarketplaceMonetizationPolicy,
   sellerHasActivePaidSubscription,
 } from "@/lib/monetization/phase-service";
+import { computeSellerDashboardMetrics } from "@/lib/seller-dashboard/metrics";
 
 function subscriptionExpiresInDays(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -85,7 +86,7 @@ export default async function ProfilePage({
       supabase
         .from("properties")
         .select(
-          "status, expires_at, media_urls, listing_health_score, hidden_quality_score, image_quality_score, listing_quality_flags"
+          "status, expires_at, created_at, views_count, media_urls, listing_health_score, hidden_quality_score, image_quality_score, listing_quality_flags"
         )
         .eq("agent_id", user.id),
       supabase
@@ -111,6 +112,8 @@ export default async function ProfilePage({
     Property,
     | "status"
     | "expires_at"
+    | "created_at"
+    | "views_count"
     | "media_urls"
     | "listing_health_score"
     | "hidden_quality_score"
@@ -154,6 +157,8 @@ export default async function ProfilePage({
         )
       : null;
 
+  const sellerMetrics = computeSellerDashboardMetrics(rows, leadsCount ?? 0);
+
   return (
     <ProfilePageClient
       profile={profile}
@@ -171,6 +176,7 @@ export default async function ProfilePage({
       rentedCount={rentedCount}
       soldCount={soldCount}
       leadsCount={leadsCount ?? 0}
+      sellerMetrics={sellerMetrics}
       missingPhotosCount={missingPhotosCount}
       incompleteListingsCount={incompleteListingsCount}
       lowQualityListingsCount={lowQualityListingsCount}

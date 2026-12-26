@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { captureListingLead } from "@/lib/listing-leads/capture";
 import { isListingLeadType } from "@/lib/listing-leads/constants";
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "sellerId required" }, { status: 400 });
   }
 
-  const admin = createAdminClient();
+  const admin = tryCreateAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Unavailable" }, { status: 503 });
   }

@@ -4,6 +4,7 @@ import type { Profile } from "@/types/database";
 import type { ProfileSocialStats } from "@/lib/social/types";
 import { SellerCommandCenter } from "@/components/profile/seller-command-center";
 import type { SellerAnalyticsSummary } from "@/lib/subscriptions/analytics";
+import type { SellerDashboardMetrics } from "@/lib/seller-dashboard/metrics";
 
 export function ProfilePageClient({
   profile,
@@ -30,6 +31,7 @@ export function ProfilePageClient({
   subscriptionExpiresInDays = null,
   profileSaved = false,
   analyticsPreviewData,
+  sellerMetrics,
 }: {
   profile: Profile;
   email: string;
@@ -58,6 +60,7 @@ export function ProfilePageClient({
   foundingMember?: boolean;
   profileSaved?: boolean;
   analyticsPreviewData?: SellerAnalyticsSummary | null;
+  sellerMetrics?: SellerDashboardMetrics | null;
 }) {
   // UNIFIED SINGLE SOURCE OF TRUTH — ALWAYS RENDER THE APPROVED PROFILE HEADER & COMMAND CENTER
   return (
@@ -86,6 +89,7 @@ export function ProfilePageClient({
       subscriptionExpiresInDays={subscriptionExpiresInDays}
       profileSaved={profileSaved}
       analyticsPreviewData={analyticsPreviewData}
+      sellerMetrics={sellerMetrics ?? null}
     />
   );
 }

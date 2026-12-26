@@ -1,35 +1,43 @@
-import { notifyActivityChanged } from "@/lib/activity-events";
+/**
+ * @deprecated import from `@/lib/saved-searches/store` — re-exports for legacy callers.
+ */
+import {
+  isHrefSaved,
+  listSavedSearches,
+  removeSavedSearchByHref,
+  saveSavedSearch,
+  type SavedSearchRecord,
+} from "./saved-searches/store";
 
-const KEY = "yike_saved_searches";
-const MAX = 8;
-
-export type SavedSearch = {
-  label: string;
-  href: string;
-  savedAt: number;
-};
+export type SavedSearch = Pick<SavedSearchRecord, "label" | "href" | "savedAt">;
 
 export function getSavedSearches(): SavedSearch[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as SavedSearch[];
-  } catch {
-    return [];
-  }
+  return listSavedSearches().map((r) => ({
+    label: r.label,
+    href: r.href,
+    savedAt: r.savedAt,
+  }));
 }
 
 export function saveSearch(entry: { label: string; href: string }) {
-  const prev = getSavedSearches().filter((s) => s.href !== entry.href);
-  const saved: SavedSearch = { ...entry, savedAt: Date.now() };
-  localStorage.setItem(KEY, JSON.stringify([saved, ...prev].slice(0, MAX)));
-  notifyActivityChanged();
+  saveSavedSearch({ label: entry.label, href: entry.href, alertsEnabled: false });
 }
 
 export function removeSavedSearch(href: string) {
-  const next = getSavedSearches().filter((s) => s.href !== href);
-  localStorage.setItem(KEY, JSON.stringify(next));
+  removeSavedSearchByHref(href);
 }
 
 export function isSearchSaved(href: string): boolean {
-  return getSavedSearches().some((s) => s.href === href);
+  return isHrefSaved(href);
 }
+
+export {
+  listSavedSearches,
+  saveSavedSearch,
+  removeSavedSearchById,
+  toggleSavedSearchAlert,
+  migrateSavedSearchesIfNeeded,
+  normalizedCriteriaKey,
+  SAVED_SEARCH_V2_KEY,
+} from "./saved-searches/store";
+export type { SavedSearchRecord, SavedSearchVertical } from "./saved-searches/store";

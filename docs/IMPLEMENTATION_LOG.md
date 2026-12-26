@@ -383,3 +383,26 @@ See `docs/certification/STAGING_CERTIFICATION_REPORT.md` for passed/failed/skipp
 
 - `npm run typecheck` — pass (after Button → Link fix on electronics page).
 - Full unit + E2E suite not re-run this micro-batch before monolithic commit.
+
+---
+
+## Batch 9 — 2025-12-26 — Marketplace completion (enquiries + electronics MVP)
+
+### Workstreams
+
+- **WS1/3** Written enquiry lifecycle: buyer POST `/api/enquiries`, seller reply `/api/agent/listing-leads/respond`, buyer inbox `/agent/enquiries`; WhatsApp handoff warns when `leadPersisted === false`.
+- **WS2** Seller dashboard uses `listing_leads` 30d count; inbox shows buyer message + in-app reply; channel taps labelled as not delivered replies.
+- **WS1/5** Electronics vertical behind `ENABLE_ELECTRONICS_MARKETPLACE`: manifest, create API, browse + detail, listing engine route.
+- **WS9** Migration file `20261226180000_listing_enquiry_buyer_access.sql` (buyer RLS) — **not applied** to production.
+
+### Verification (local)
+
+- `npm run typecheck` — pass  
+- `npm run build` — pass  
+- `npx tsx --test src/lib/__tests__/listing-enquiries-validation.test.ts` — 2/2  
+- Staging / authenticated enquiry E2E — **not run** (no staging env)
+
+### Docs
+
+- `docs/product/ELECTRONICS_VERTICAL_AUDIT.md`
+- `docs/engineering/DEVELOPMENT_BACKLOG.md` (update separately)

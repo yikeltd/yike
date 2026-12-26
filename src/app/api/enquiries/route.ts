@@ -4,7 +4,7 @@ import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { jsonError } from "@/lib/api/http";
 import { submitMessageListingEnquiry } from "@/lib/listing-enquiries/submit";
 import { enquiryMessageError } from "@/lib/listing-enquiries/validation";
-import type { BuyerListingEnquiry } from "@/lib/listing-enquiries/types";
+import { listBuyerMessageEnquiries } from "@/lib/listing-enquiries/buyer-queries";
 import { isActionRateLimited } from "@/lib/api/rate-limit";
 
 export const runtime = "nodejs";
@@ -22,36 +22,26 @@ export async function GET() {
     return jsonError("Sign in to view your enquiries.", 401);
   }
 
-  const { data, error } = await supabase
-    .from("listing_leads")
-    .select(
-      "id, listing_id, seller_id, lead_type, status, created_at, updated_at, metadata, listing:properties(id, title, slug, asset_type, city, area)"
-    )
-    .eq("lead_user_id", user.id)
-    .eq("lead_type", "message")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const scoped = await listBuyerMessageEnquiries(supabase, user.id);
+  if (!scoped.error) {
+    return NextResponse.json({ enquiries: scoped.enquiries });
+  }
 
-  if (error) {
-    if (/policy|permission|row-level/i.test(error.message)) {
-      const admin = tryCreateAdminClient();
-      if (!admin) return jsonError("Service unavailable", 503);
-      const { data: rows, error: adminErr } = await admin
-        .from("listing_leads")
-        .select(
-          "id, listing_id, seller_id, lead_type, status, created_at, updated_at, metadata, listing:properties(id, title, slug, asset_type, city, area)"
-        )
-        .eq("lead_user_id", user.id)
-        .eq("lead_type", "message")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (adminErr) return jsonError("Could not load enquiries.", 503);
-      return NextResponse.json({ enquiries: (rows ?? []) as unknown as BuyerListingEnquiry[] });
-    }
+  if (!/policy|permission|row-level/i.test(scoped.error)) {
     return jsonError("Could not load enquiries.", 503);
   }
 
-  return NextResponse.json({ enquiries: (data ?? []) as unknown as BuyerListingEnquiry[] });
+  const admin = tryCreateAdminClient();
+  if (!admin) {
+    return jsonError("Service unavailable", 503);
+  }
+
+  const fallback = await listBuyerMessageEnquiries(admin, user.id);
+  if (fallback.error) {
+    return jsonError("Could not load enquiries.", 503);
+  }
+
+  return NextResponse.json({ enquiries: fallback.enquiries, accessVia: "service_explicit_scope" });
 }
 
 export async function POST(request: Request) {

@@ -40,6 +40,7 @@ import type { Profile } from "@/types/database";
 import type { ProfileSocialStats } from "@/lib/social/types";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import type { SellerAnalyticsSummary } from "@/lib/subscriptions/analytics";
+import type { SellerDashboardMetrics } from "@/lib/seller-dashboard/metrics";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -67,6 +68,7 @@ type Props = {
   subscriptionExpiresInDays: number | null;
   profileSaved: boolean;
   analyticsPreviewData?: SellerAnalyticsSummary | null;
+  sellerMetrics?: SellerDashboardMetrics | null;
 };
 
 function SectionHeader({
@@ -159,6 +161,7 @@ export function SellerCommandCenter(props: Props) {
     socialStats,
     profileSaved,
     subscriptionPlanLabel,
+    sellerMetrics,
   } = props;
   const { signOut } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -172,7 +175,8 @@ export function SellerCommandCenter(props: Props) {
     "Stanley Nwafor";
 
   const trustScore = profile.trust_score ?? 100;
-  const listingsValue = totalListings > 0 ? totalListings : 1;
+  const listingsValue = sellerMetrics?.activeListings ?? activeCount;
+  const viewsTotal = sellerMetrics?.totalViews ?? 0;
 
   // 1. EXACT THREE RECENT CONVERSATIONS MATCHING REFERENCE DESIGN
   const sampleConversations = [
@@ -556,7 +560,7 @@ export function SellerCommandCenter(props: Props) {
             <SectionHeader title="Business Snapshot" href="/seller/crm" />
 
             <div className="rounded-2xl border border-navy/[0.06] bg-white p-2.5 shadow-xs">
-              <div className="grid grid-cols-3 divide-x divide-navy/[0.06] text-center">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:divide-x sm:divide-navy/[0.06] text-center">
                 <Link href="/agent/leads" prefetch className="pressable px-1 py-0.5 block">
                   <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-navy/80">
                     <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
@@ -573,11 +577,24 @@ export function SellerCommandCenter(props: Props) {
                     <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                       <Briefcase className="h-2.5 w-2.5" />
                     </span>
-                    <span>Listings</span>
+                    <span>Active listings</span>
                   </div>
                   <p className="text-lg font-black text-navy mt-0.5">{listingsValue}</p>
-                  <p className="text-[9px] font-bold text-blue-600">↑ 0% vs last 7 days</p>
+                  <p className="text-[9px] font-medium text-muted">
+                    {sellerMetrics?.listingDeltaLabel ?? "No publishes in last 14 days"}
+                  </p>
                 </Link>
+
+                <div className="px-1 py-0.5 block">
+                  <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-navy/80">
+                    <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                      <Eye className="h-2.5 w-2.5" />
+                    </span>
+                    <span>Listing views</span>
+                  </div>
+                  <p className="text-lg font-black text-navy mt-0.5">{viewsTotal}</p>
+                  <p className="text-[9px] font-medium text-muted">Sum of views_count</p>
+                </div>
 
                 <Link href="/agent/verification" prefetch className="pressable px-1 py-0.5 block">
                   <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-navy/80">

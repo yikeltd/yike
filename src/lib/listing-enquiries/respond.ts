@@ -9,7 +9,13 @@ export async function recordSellerEnquiryResponse(
     leadId: string;
     responseText: string;
   }
-): Promise<{ ok: boolean; error?: string; buyerUserId?: string | null }> {
+): Promise<{
+  ok: boolean;
+  error?: string;
+  buyerUserId?: string | null;
+  notificationDelivered?: boolean;
+  alreadyResponded?: boolean;
+}> {
   const response = normalizeSellerResponse(input.responseText);
   if (!response) {
     return { ok: false, error: "Invalid response." };
@@ -29,8 +35,18 @@ export async function recordSellerEnquiryResponse(
     return { ok: false, error: "Only written enquiries accept in-app replies." };
   }
 
+  const prev = lead.metadata as ListingEnquiryMetadata;
+  if (prev.seller_response?.trim() === response) {
+    return {
+      ok: true,
+      buyerUserId: lead.lead_user_id as string | null,
+      alreadyResponded: true,
+      notificationDelivered: false,
+    };
+  }
+
   const metadata = {
-    ...(lead.metadata as ListingEnquiryMetadata),
+    ...prev,
     seller_response: response,
     responded_at: new Date().toISOString(),
   };
@@ -50,8 +66,9 @@ export async function recordSellerEnquiryResponse(
   }
 
   const buyerUserId = lead.lead_user_id as string | null;
+  let notificationDelivered = false;
   if (buyerUserId) {
-    await admin.from("user_notifications").insert({
+    const { error: notifyErr } = await admin.from("user_notifications").insert({
       recipient_user_id: buyerUserId,
       title: "Seller replied to your enquiry",
       body: response.slice(0, 160),
@@ -59,7 +76,11 @@ export async function recordSellerEnquiryResponse(
       category: "listing_enquiry",
       priority: "normal",
     });
+    notificationDelivered = !notifyErr;
+    if (notifyErr) {
+      console.warn("[listing-enquiries/respond] notification failed", notifyErr.message);
+    }
   }
 
-  return { ok: true, buyerUserId };
+  return { ok: true, buyerUserId, notificationDelivered };
 }
