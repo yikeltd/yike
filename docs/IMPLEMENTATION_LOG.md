@@ -466,3 +466,21 @@ See `docs/certification/STAGING_CERTIFICATION_REPORT.md` for passed/failed/skipp
 - lint 0 errors, typecheck, build — pass.
 - Unit/mock: security + enquiry journey 8 pass; favorites/reports/moderation 11 pass.
 - Playwright enquiry 5 + public 4 (dev :3000).
+
+---
+
+## Batch 13 — 2025-12-26 — Conversion journeys, enquiry ops, trust evidence model
+
+### Implemented
+
+- Buyer/seller journey Playwright (`e2e/marketplace-buyer-conversion.spec.ts`).
+- Enquiry UX: honest save copy; seller reply notices when notification fails vs succeeds.
+- Developer load-testing simulation disclaimer (P5).
+- Docs: `TRUST_PASSPORT_EVIDENCE_MODEL.md`, `MONETISATION_MARKETPLACE_UX.md`.
+- Mock: concurrent enquiry dedupe test.
+
+### Verification
+
+- lint 0 errors, typecheck, build — pass.
+- Mocked enquiry/security: 9 pass.
+- Playwright: 12 pass, 2 skip (no listings in empty search), enquiry 5 pass.

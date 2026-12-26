@@ -159,8 +159,12 @@ export function TrustPassportExperience({
                 onClick={() => setModalOpen(true)}
                 className="flex items-center gap-1 rounded-2xl bg-gold text-navy px-3.5 py-2 text-xs font-black shadow-md hover:bg-gold-light"
               >
-                <span className="text-base">{score}</span>
-                <span className="text-[10px]">/ 100</span>
+                <span className="text-base">
+                  {passport.isMarketplacePreview && score <= 0 ? "—" : score}
+                </span>
+                <span className="text-[10px]">
+                  {passport.isMarketplacePreview && score <= 0 ? "" : "/ 100"}
+                </span>
                 <Info className="h-3.5 w-3.5 ml-1" />
               </button>
             </div>

@@ -244,6 +244,32 @@ describe("listing enquiries journey (MOCKED — not DB/RLS)", () => {
     assert.equal(res.ok, false);
   });
 
+  it("concurrent duplicate captures resolve to one lead id", async () => {
+    const first = await captureListingLead(store.client, {
+      listingId: FIXTURE.listingA,
+      sellerId: FIXTURE.sellerA,
+      leadUserId: FIXTURE.buyerId,
+      leadType: "message",
+    });
+    const [second, third] = await Promise.all([
+      captureListingLead(store.client, {
+        listingId: FIXTURE.listingA,
+        sellerId: FIXTURE.sellerA,
+        leadUserId: FIXTURE.buyerId,
+        leadType: "message",
+      }),
+      captureListingLead(store.client, {
+        listingId: FIXTURE.listingA,
+        sellerId: FIXTURE.sellerA,
+        leadUserId: FIXTURE.buyerId,
+        leadType: "message",
+      }),
+    ]);
+    assert.equal(first.id, second.id);
+    assert.equal(second.id, third.id);
+    assert.equal(second.skipped, true);
+  });
+
   it("duplicate capture within window returns skipped with same id", async () => {
     const first = await captureListingLead(store.client, {
       listingId: FIXTURE.listingA,

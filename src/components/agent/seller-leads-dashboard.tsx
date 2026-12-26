@@ -25,6 +25,7 @@ export function SellerLeadsDashboard() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [replyNotice, setReplyNotice] = useState<string | null>(null);
   const catalogLeadPrice = useCatalogPrice("lead_insights", "monthly");
   const leadInsightsPrice =
     catalogLeadPrice ??
@@ -74,10 +75,24 @@ export function SellerLeadsDashboard() {
       body: JSON.stringify({ leadId, response }),
     });
     setBusyId(null);
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      notificationDelivered?: boolean;
+      alreadyResponded?: boolean;
+    };
     if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
       setUpdateError(data.error ?? "Could not send reply.");
+      setReplyNotice(null);
       return;
+    }
+    if (data.alreadyResponded) {
+      setReplyNotice("Same reply already saved.");
+    } else if (data.notificationDelivered === false) {
+      setReplyNotice(
+        "Reply saved on Yike. In-app notification could not be delivered — the buyer can still read it under My enquiries."
+      );
+    } else {
+      setReplyNotice("Reply saved and buyer notified in-app.");
     }
     void load();
   }
@@ -101,6 +116,19 @@ export function SellerLeadsDashboard() {
 
   return (
     <div className="space-y-6">
+      {replyNotice ? (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-950"
+        >
+          {replyNotice}
+        </p>
+      ) : null}
+      {updateError ? (
+        <p className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-2 text-xs text-danger">
+          {updateError}
+        </p>
+      ) : null}
       {access && !access.hasFullHistory ? (
         <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm text-navy">
           <p className="font-semibold">Showing your last {access.historyLimit} leads</p>
@@ -171,12 +199,6 @@ export function SellerLeadsDashboard() {
           {loadError}
         </p>
       ) : null}
-      {updateError ? (
-        <p className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
-          {updateError}
-        </p>
-      ) : null}
-
       {loading ? (
         <p className="text-sm text-muted">Loading leads…</p>
       ) : leads.length === 0 && !loadError ? (

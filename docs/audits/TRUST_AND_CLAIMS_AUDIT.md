@@ -17,7 +17,7 @@ Repository search for ratings, trust scores, verification copy, demo conversatio
 | T-05 | `partner-directory-card.tsx` | Developers | Static partner ratings/dispatches | No | **Fixed:** demonstration banner at top. |
 | T-06 | `/trust/[userId]` + `identity/service.ts` | Buyers / public | Fabricated NIN/CAC/inspections and 4.9 rating | No | **Fixed:** empty verifications, preview banner, profile-backed names; metadata honest. |
 | T-07 | `lib/mock-listings` + `isDemoProperty` | Buyers (offline) | Demo listings when Supabase empty | Explicit demo IDs | **Keep:** analytics/save/lead actions disabled; Lex labels “Sample Listing”. |
-| T-08 | Developer `/developers/load-testing*` | Developers | Simulated 100k user benchmarks | Fiction for dev portal | **Keep** with route scope; not linked from buyer journeys. |
+| T-08 | Developer `/developers/load-testing*` | Developers | Simulated 100k user benchmarks | Fiction for dev portal | **Fixed (Batch 13):** simulation banner; metadata honest; not production claims. |
 | T-09 | `subscriptions/constants.ts` “Basic Verified” | Sellers (copy) | Product tier name | Plan label | **Keep** as plan feature name; distinct from fake activity. |
 | T-10 | Vehicle/property detail pages | Buyers | “Verified” seller copy | `isVerifiedAgent()` | **Keep** when agent flags justify; no numeric score unless `trust_score` present. |
 

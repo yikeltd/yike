@@ -66,10 +66,11 @@ export function ListingMessageEnquiry({
         )}
         role="status"
       >
-        <p className="font-semibold">Enquiry sent</p>
+        <p className="font-semibold">Enquiry saved</p>
         <p className="mt-1 text-muted">
-          The seller received your message on Yike
-          {success.ref ? ` (ref ${success.ref})` : ""}. Track replies in{" "}
+          Your message is stored on Yike
+          {success.ref ? ` (ref ${success.ref})` : ""}. The seller can view it in their enquiry
+          inbox; you are not notified until they reply in-app. Track status in{" "}
           <Link href="/agent/enquiries" className="font-semibold underline">
             My enquiries
           </Link>
