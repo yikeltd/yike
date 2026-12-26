@@ -13,7 +13,6 @@ import {
   Eye,
   Share2,
   ShieldCheck,
-  Award,
   User,
   Clock,
 } from "lucide-react";
@@ -370,10 +369,12 @@ export function PropertyCard({
               <p className="text-sm font-black tabular-nums leading-tight tracking-tight text-foreground sm:text-base">
                 {price}
               </p>
-              <span className="text-[9px] font-bold text-gold-dark dark:text-gold flex items-center gap-0.5">
-                <Award className="h-2.5 w-2.5" />
-                4.8★
-              </span>
+              {listingVerified ? (
+                <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-0.5">
+                  <ShieldCheck className="h-2.5 w-2.5" aria-hidden />
+                  Verified listing
+                </span>
+              ) : null}
             </div>
 
             <p className="line-clamp-2 text-[12px] font-semibold leading-snug text-foreground/90 sm:text-[13px]">

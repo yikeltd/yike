@@ -296,7 +296,7 @@ export function SellerCommandCenter(props: Props) {
                 <div className="pt-0.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/40 bg-transparent px-3 py-0.5 text-xs font-medium text-white shadow-2xs">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 stroke-[2.5]" />
-                    <span>{verified ? "Verified Agent" : "Basic Verified"}</span>
+                    <span>{verified ? "Verified seller" : "Verification pending"}</span>
                   </span>
                 </div>
               </div>

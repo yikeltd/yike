@@ -217,60 +217,31 @@ export function evaluateBadges(
 /** Get or create Trust Identity (Yike Passport) for user */
 export async function getOrCreateTrustIdentity(
   userId: string,
-  defaults?: { fullName?: string; email?: string; profileType?: ProfileType }
+  defaults?: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    avatarUrl?: string;
+    profileType?: ProfileType;
+    trustScore?: number;
+    memberSince?: string;
+  }
 ): Promise<TrustIdentity> {
   const existing = identityStore.get(userId);
   if (existing) return existing;
 
   const now = new Date().toISOString();
-  const initialVerifications: VerificationRecord[] = [
-    {
-      id: `v_phone_${Date.now()}`,
-      userId,
-      verificationType: "phone",
-      status: "verified",
-      verifiedAt: now,
-    },
-    {
-      id: `v_email_${Date.now()}`,
-      userId,
-      verificationType: "email",
-      status: "verified",
-      verifiedAt: now,
-    },
-    {
-      id: `v_nin_${Date.now()}`,
-      userId,
-      verificationType: "identity_nin",
-      status: "verified",
-      verifiedAt: "2026-07-20T10:00:00Z",
-    },
-    {
-      id: `v_cac_${Date.now()}`,
-      userId,
-      verificationType: "business_cac",
-      status: "verified",
-      verifiedAt: "2026-07-22T14:30:00Z",
-    },
-    {
-      id: `v_insp_${Date.now()}`,
-      userId,
-      verificationType: "inspection_participation",
-      status: "verified",
-      verifiedAt: "2026-07-25T16:00:00Z",
-    },
-  ];
-
+  const initialVerifications: VerificationRecord[] = [];
   const initialReputation: ReputationMetrics = {
-    completedDeals: 18,
-    cancelledDeals: 1,
-    buyerReviewsCount: 14,
-    sellerReviewsCount: 4,
-    averageRating: 4.9,
-    averageResponseTimeMinutes: 14,
-    responseRatePercentage: 98,
+    completedDeals: 0,
+    cancelledDeals: 0,
+    buyerReviewsCount: 0,
+    sellerReviewsCount: 0,
+    averageRating: 0,
+    averageResponseTimeMinutes: 0,
+    responseRatePercentage: 0,
     disputeCount: 0,
-    inspectionPassRatePercentage: 100,
+    inspectionPassRatePercentage: 0,
   };
 
   const scoreBreakdown = calculateTrustScore(initialVerifications, initialReputation);
@@ -279,17 +250,18 @@ export async function getOrCreateTrustIdentity(
   const passport: TrustIdentity = {
     id: `passport_${userId}`,
     userId,
-    fullName: defaults?.fullName ?? "Chief Stankings Properties",
-    avatarUrl: "/images/logo.webp",
-    email: defaults?.email ?? "stankings@yike.ng",
-    phone: "+2348012345678",
-    profileType: defaults?.profileType ?? "agency",
-    identityStatus: "active",
+    fullName: defaults?.fullName ?? "Yike member",
+    avatarUrl: defaults?.avatarUrl,
+    email: defaults?.email ?? "",
+    phone: defaults?.phone,
+    profileType: defaults?.profileType ?? "individual",
+    identityStatus: "under_review",
     trustLevel: scoreBreakdown.trustLevel,
-    trustScore: scoreBreakdown.overallScore,
-    profileCompletenessPercentage: 95,
-    memberSince: "2026",
-    lastVerificationDate: "2026-07-25",
+    trustScore: defaults?.trustScore ?? scoreBreakdown.overallScore,
+    isMarketplacePreview: true,
+    profileCompletenessPercentage: defaults?.fullName && defaults?.email ? 40 : 10,
+    memberSince: defaults?.memberSince ?? new Date().getFullYear().toString(),
+    lastVerificationDate: null,
     verifications: initialVerifications,
     reputation: initialReputation,
     badges,

@@ -424,3 +424,45 @@ See `docs/certification/STAGING_CERTIFICATION_REPORT.md` for passed/failed/skipp
 
 - `docs/product/ELECTRONICS_VERTICAL_AUDIT.md`
 - `docs/engineering/DEVELOPMENT_BACKLOG.md` (update separately)
+
+---
+
+## Batch 11 — 2025-12-26 — Lint cleanup, honest seller UI, enquiry mocks, Lex paths
+
+### Implemented
+
+- **P1** Replaced `any` on marketplace vehicle/electronics PostgREST chains with `PropertiesFilterBuilder`; **lint 0 errors**.
+- **P2** Removed fabricated conversations, activity tiles, default trust score 100, and vehicle “4.9 Dealer Score”; enquiry empty states use real `listing_leads` counts only.
+- **P3** Mocked enquiry journey unit tests + `docs/engineering/ENQUIRY_TESTING.md`; optional `e2e/enquiry-lifecycle-staging.spec.ts` (skipped without staging env).
+- **P4** Lex moderation public preview uses `listingPath` (electronics/vehicles/property); vertical isolation tests extended.
+- **P5** Saved-search migration tests (v0+v1 merge, malformed payloads); seller metrics tests (expired listings, enquiry independence).
+
+### Tests (local)
+
+- `npm run lint` — **0 errors** (warnings remain).
+- `npm run typecheck` / `npm run build` — pass.
+- Unit regressions: favorites, pagination, hub-sql, reports, moderation-thresholds, rate-limit, monetization (PG integration **skipped** without `YIKE_PG_TEST_URL`).
+- Batch-11 unit: 23 passed (mock enquiry, saved search, seller metrics, lex vertical, listing path).
+- Playwright: enquiry 5 pass, public 4 pass, staging 1 **skip**.
+
+### Migrations
+
+- None created this batch. Prior enquiry buyer RLS file still **not applied**.
+
+---
+
+## Batch 12 — 2025-12-26 — Trust integrity, security audit, release readiness
+
+### Implemented
+
+- Trust audit doc + release readiness doc under `docs/audits/`.
+- Removed hardcoded card rating; trust passport no longer seeds fake NIN/CAC/4.9 reputation.
+- Hardened `POST /api/listing-leads/capture` with listing/seller ownership check.
+- Staging RLS verification script `scripts/staging-verify-enquiry-rls.sql`.
+- Mock security test for capture attribution.
+
+### Verification
+
+- lint 0 errors, typecheck, build — pass.
+- Unit/mock: security + enquiry journey 8 pass; favorites/reports/moderation 11 pass.
+- Playwright enquiry 5 + public 4 (dev :3000).

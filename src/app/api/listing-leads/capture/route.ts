@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { captureListingLead } from "@/lib/listing-leads/capture";
 import { isListingLeadType } from "@/lib/listing-leads/constants";
+import { listingBelongsToSeller } from "@/lib/listing-enquiries/access";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,16 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Unavailable" }, { status: 503 });
+  }
+
+  if (listingId) {
+    const ownerOk = await listingBelongsToSeller(supabase, listingId, sellerId);
+    if (!ownerOk) {
+      return NextResponse.json({ error: "Invalid listing or seller." }, { status: 400 });
+    }
+  }
   const {
     data: { user },
   } = (await supabase?.auth.getUser()) ?? { data: { user: null } };

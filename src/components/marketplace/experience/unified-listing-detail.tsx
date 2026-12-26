@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Design prototype — not mounted on production listing routes (see property/vehicle detail pages).
+ * Must not show fabricated trust, ratings, or specification placeholders as real data.
+ */
+
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,52 +67,64 @@ export function UnifiedListingDetail({ listing, ownerBanner }: Props) {
   const agentObj = (agent as unknown as Record<string, unknown>) || {};
   const isApproved = isTrustVerified(listing) || Boolean(agentObj.is_verified);
 
-  const sellerName = agent?.company_name || agent?.full_name || "Stanley Ukeje";
+  const sellerName = agent?.company_name || agent?.full_name || "Seller";
   const sellerAvatar = agent?.avatar_url;
-  const profileLikes = 128;
-  const trustScore = 4.8;
+  const platformTrust =
+    agent?.trust_score != null && Number.isFinite(Number(agent.trust_score))
+      ? `${Math.round(Number(agent.trust_score))}/100`
+      : null;
 
-  const cleanLocation = [listing.area || "Lekki", listing.city || "Lagos"]
-    .filter(Boolean)
-    .join(", ");
+  const cleanLocation = [listing.area, listing.city].filter(Boolean).join(", ");
 
   const shareUrl = listingAbsoluteUrl(listing);
 
   // Initial Specifications (Vehicle vs Property)
   const initialVehicleSpecs = [
-    { label: "Year", value: listing.year ? String(listing.year) : "2020", icon: Calendar },
-    { label: "Mileage", value: listing.mileage != null ? `${Number(listing.mileage).toLocaleString()} km` : "65,000 km", icon: Gauge },
-    { label: "Transmission", value: listing.transmission ? listing.transmission.replace(/_/g, " ") : "Automatic", icon: Car },
-    { label: "Fuel Type", value: listing.fuel_type ? listing.fuel_type.toUpperCase() : "Petrol", icon: Fuel },
-    { label: "Engine Capacity", value: (rawObj.engine_capacity as string) || "2.5L", icon: Layers },
-    { label: "Drive Type", value: (rawObj.drive_type as string) || "Front Wheel", icon: ShieldCheck },
+    { label: "Year", value: listing.year ? String(listing.year) : "—", icon: Calendar },
+    {
+      label: "Mileage",
+      value: listing.mileage != null ? `${Number(listing.mileage).toLocaleString()} km` : "—",
+      icon: Gauge,
+    },
+    {
+      label: "Transmission",
+      value: listing.transmission ? listing.transmission.replace(/_/g, " ") : "—",
+      icon: Car,
+    },
+    { label: "Fuel Type", value: listing.fuel_type ? listing.fuel_type.toUpperCase() : "—", icon: Fuel },
+    { label: "Engine Capacity", value: (rawObj.engine_capacity as string) || "—", icon: Layers },
+    { label: "Drive Type", value: (rawObj.drive_type as string) || "—", icon: ShieldCheck },
   ];
 
   const expandedVehicleSpecs = [
-    { label: "Doors", value: (rawObj.doors as string) || "4 Doors" },
-    { label: "Color", value: (rawObj.color as string) || "Grey" },
-    { label: "Condition", value: listing.vehicle_condition || "Foreign Used" },
-    { label: "Registration", value: "Registered" },
-    { label: "State", value: listing.state || "Lagos" },
-    { label: "Area", value: listing.area || "Lekki" },
+    { label: "Doors", value: (rawObj.doors as string) || "—" },
+    { label: "Color", value: (rawObj.exterior_color as string) || (rawObj.color as string) || "—" },
+    { label: "Condition", value: listing.vehicle_condition || "—" },
+    { label: "Registration", value: (rawObj.registration_status as string) || "—" },
+    { label: "State", value: listing.state || "—" },
+    { label: "Area", value: listing.area || "—" },
   ];
 
   const initialPropertySpecs = [
-    { label: "Bedrooms", value: listing.bedrooms != null ? `${listing.bedrooms}` : "4", icon: BedDouble },
-    { label: "Bathrooms", value: listing.bathrooms != null ? `${listing.bathrooms}` : "4", icon: Bath },
-    { label: "Property Type", value: listing.property_type ? listing.property_type.replace(/_/g, " ") : "House", icon: Home },
+    { label: "Bedrooms", value: listing.bedrooms != null ? `${listing.bedrooms}` : "—", icon: BedDouble },
+    { label: "Bathrooms", value: listing.bathrooms != null ? `${listing.bathrooms}` : "—", icon: Bath },
+    {
+      label: "Property Type",
+      value: listing.property_type ? listing.property_type.replace(/_/g, " ") : "—",
+      icon: Home,
+    },
     { label: "Listing Type", value: listing.listing_type === "rent" ? "For Rent" : "For Sale", icon: Building },
-    { label: "Furnishing", value: "Semi-Furnished", icon: Layers },
-    { label: "Condition", value: "Brand New", icon: ShieldCheck },
+    { label: "Furnishing", value: (rawObj.furnishing as string) || "—", icon: Layers },
+    { label: "Condition", value: listing.condition || listing.vehicle_condition || "—", icon: ShieldCheck },
   ];
 
   const expandedPropertySpecs = [
-    { label: "Parking", value: "3 Spaces" },
-    { label: "Security", value: "24/7 Gated Security" },
-    { label: "Power Supply", value: "24/7 Generator + Solar" },
-    { label: "Water", value: "Treatment Plant" },
-    { label: "Title Document", value: "Governor's Consent" },
-    { label: "State", value: listing.state || "Lagos" },
+    { label: "Parking", value: (rawObj.parking as string) || "—" },
+    { label: "Security", value: (rawObj.security as string) || "—" },
+    { label: "Power Supply", value: (rawObj.power as string) || "—" },
+    { label: "Water", value: (rawObj.water as string) || "—" },
+    { label: "Title Document", value: (rawObj.title_document as string) || "—" },
+    { label: "State", value: listing.state || "—" },
   ];
 
   const initialSpecs = isVehicle ? initialVehicleSpecs : initialPropertySpecs;
@@ -246,14 +263,11 @@ export function UnifiedListingDetail({ listing, ownerBanner }: Props) {
               <span className="rounded-md bg-amber-100/80 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                 For {listing.listing_type === "rent" ? "Rent" : "Sale"}
               </span>
-              <span className="rounded-md bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
-                Negotiable
-              </span>
             </div>
 
             <p className="flex items-center gap-1.5 text-xs font-semibold text-navy/60 pt-2">
               <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-              <span>{cleanLocation} • Posted 2 hours ago</span>
+              <span>{cleanLocation || "Location not specified"}</span>
             </p>
           </div>
 
@@ -328,8 +342,7 @@ export function UnifiedListingDetail({ listing, ownerBanner }: Props) {
           <div className="pt-2 border-t border-slate-100 space-y-1.5">
             <h3 className="text-xs font-bold text-navy/60 uppercase tracking-wider">Description</h3>
             <p className={cn("text-xs text-navy/80 leading-relaxed", !descriptionExpanded && "line-clamp-3")}>
-              {listing.description ||
-                "Neatly used Toyota Camry 2020 model. Very clean interior and exterior. Smooth drive, engine and gear in perfect condition. Buy and drive."}
+              {listing.description?.trim() || "No description provided."}
             </p>
             <button
               type="button"
@@ -358,23 +371,18 @@ export function UnifiedListingDetail({ listing, ownerBanner }: Props) {
                 <div className="space-y-1">
                   <h3 className="text-sm font-black text-navy">{sellerName}</h3>
                   <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold">
-                    <span className="flex items-center gap-1 text-rose-600">
-                      <Heart className="h-3 w-3 fill-rose-600" />
-                      <span>{profileLikes} Profile Likes</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-navy/70">
-                      <ShieldCheck className="h-3 w-3 text-gold" />
-                      <span>{trustScore} Trust Score</span>
-                    </span>
-
-                    {/* APPROVED BADGE — ONLY RENDERED IF EARNED */}
-                    {isApproved && (
+                    {platformTrust ? (
+                      <span className="flex items-center gap-1 text-navy/70">
+                        <ShieldCheck className="h-3 w-3 text-gold" />
+                        <span>Trust {platformTrust}</span>
+                      </span>
+                    ) : null}
+                    {isApproved ? (
                       <span className="flex items-center gap-1 text-emerald-700 font-extrabold">
                         <CheckCircle2 className="h-3 w-3 fill-emerald-600 text-white" />
-                        <span>Approved</span>
-                        <span className="text-[9px] font-normal text-emerald-800">Identity Verified</span>
+                        <span>Verified listing</span>
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </div>

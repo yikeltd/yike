@@ -94,6 +94,8 @@ export type TrustIdentity = {
   reputation: ReputationMetrics;
   badges: TrustBadge[];
   scoreBreakdown: TrustScoreBreakdown;
+  /** True when passport is not backed by durable trust_scores / verification rows. */
+  isMarketplacePreview?: boolean;
 };
 
 export type TrustAuditReport = {
