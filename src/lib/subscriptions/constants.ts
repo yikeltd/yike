@@ -81,9 +81,9 @@ export const PLAN_DISPLAY: Record<
     label: "Starter",
     tagline: "Designed for getting started.",
     monthlyPrice: 0,
-    listingLimit: 5,
+    listingLimit: 10,
     highlights: [
-      "Room to list as you begin",
+      "Up to 10 active listings during marketplace growth",
       "Basic Verified",
       "Basic analytics",
     ],

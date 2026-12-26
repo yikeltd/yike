@@ -14,7 +14,7 @@ import {
 import { AgentLeadRoutingPanel } from "@/components/admin/agent-lead-routing-panel";
 import { AdminPinResetPanel } from "@/components/admin/admin-pin-reset-panel";
 import { StatusBadge, VerifiedBadge } from "@/components/ui/badge";
-import { isVerifiedAgentProfile, UNVERIFIED_AGENT_LISTING_LIMIT } from "@/lib/agent-tiers";
+import { isVerifiedAgentProfile } from "@/lib/agent-tiers";
 
 type AgentStats = {
   active_listing_count: number;
@@ -28,10 +28,12 @@ export function AdminAgentProfile({
   agent,
   stats,
   verification,
+  phaseFreeCap,
 }: {
   agent: Profile;
   stats: AgentStats;
   verification?: { id: string; status: string } | null;
+  phaseFreeCap: number;
 }) {
   const router = useRouter();
   const { requirePin, pinModal } = usePinGate();
@@ -51,7 +53,7 @@ export function AdminAgentProfile({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        listing_limit: unlimited ? null : Number(listingLimit) || UNVERIFIED_AGENT_LISTING_LIMIT,
+        listing_limit: unlimited ? null : Number(listingLimit) || phaseFreeCap,
       }),
     });
     const data = (await res.json()) as { error?: string };
@@ -144,8 +146,8 @@ export function AdminAgentProfile({
       <section className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm space-y-4">
         <h2 className="font-bold text-navy">Listing limit control</h2>
         <p className="text-sm text-muted">
-          Unverified default: {UNVERIFIED_AGENT_LISTING_LIMIT}. Verified agents can have
-          unlimited listings (null limit).
+          Phase free-tier default: {phaseFreeCap}. Staff overrides require an admin
+          reason; verified badge alone does not grant unlimited capacity.
         </p>
         <label className="flex items-center gap-2 text-sm">
           <input

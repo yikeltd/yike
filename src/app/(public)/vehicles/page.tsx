@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isLaunchFeatureVisible } from "@/lib/launch-mode";
-import { queryPublicVehicles } from "@/lib/marketplace/listings";
+import {
+  normalizeVehicleSortMode,
+  queryPublicVehiclesPage,
+} from "@/lib/marketplace/listings";
 import { MarketplaceCategoryHeader } from "@/components/marketplace/category-header";
 import { VehicleCard } from "@/components/marketplace/vehicle-card";
 import { BROWSE_GRID_CLASS } from "@/lib/marketplace/browse-grid";
-import { isFeaturedActive } from "@/lib/agent-tiers";
 import { withEmptyInventoryDemoFixtures } from "@/lib/demo-ui-fixtures";
 import { VehicleSearchResultsChrome } from "@/components/marketplace/vehicle-search-results-chrome";
 import {
@@ -35,13 +37,6 @@ function first(v: string | string[] | undefined): string | undefined {
 
 const PAGE_SIZE = 24;
 
-const USED_CONDITIONS = new Set([
-  "used",
-  "nigerian_used",
-  "foreign_used",
-  "certified",
-]);
-
 function ResultsFallback() {
   return (
     <div className="space-y-3 px-3 pt-2">
@@ -56,7 +51,6 @@ export default async function VehiclesPage({
 }: {
   searchParams: SearchParams;
 }) {
-  // Soft-404 only for true emergency hide — never for legacy ENABLE_*=false misconfig.
   if (!isLaunchFeatureVisible("vehicle_marketplace")) notFound();
 
   const sp = await searchParams;
@@ -67,7 +61,9 @@ export default async function VehiclesPage({
   const maxMileage = first(sp.max_mileage)
     ? Number(first(sp.max_mileage))
     : undefined;
-  const conditionParam = first(sp.condition);
+  const conditionParam =
+    first(sp.condition) ?? first(sp.vehicle_condition);
+  const bodyType = first(sp.body_type);
   const verifiedOnly = first(sp.verified) === "1";
   const featuredOnly = first(sp.featured) === "1";
   const nearbyFlag = first(sp.nearby) === "1";
@@ -82,76 +78,63 @@ export default async function VehiclesPage({
 
   const queryCondition =
     conditionParam && conditionParam !== "used" ? conditionParam : undefined;
+  const usedConditionsOnly = conditionParam === "used";
+  const sortMode = normalizeVehicleSortMode(
+    sort === "mileage" || first(sp.max_mileage) ? "mileage" : sort,
+    featuredOnly
+  );
 
   const supabase = await createClient();
-  let vehicles = supabase
-    ? await queryPublicVehicles(supabase, {
-        q: first(sp.q),
-        state,
-        city,
-        auto_category: first(sp.category),
-        make: first(sp.make),
-        model: first(sp.model),
-        min_year: Number.isFinite(minYear) ? minYear : undefined,
-        max_year: Number.isFinite(maxYear) ? maxYear : undefined,
-        min_price: first(sp.min_price) ? Number(first(sp.min_price)) : undefined,
-        max_price: first(sp.max_price) ? Number(first(sp.max_price)) : undefined,
-        max_mileage: Number.isFinite(maxMileage) ? maxMileage : undefined,
-        transmission: first(sp.transmission),
-        fuel_type: first(sp.fuel),
-        condition: queryCondition,
-        featured: featuredOnly || undefined,
-        limit: 48,
-      })
-    : [];
+  let total = 0;
+  let vehicles: Awaited<ReturnType<typeof queryPublicVehiclesPage>>["items"] = [];
 
-  if (conditionParam === "used") {
-    vehicles = vehicles.filter((v) =>
-      USED_CONDITIONS.has(String(v.vehicle_condition ?? "").toLowerCase()),
-    );
-  }
-  if (verifiedOnly) {
-    vehicles = vehicles.filter((v) => Boolean(v.is_verified_listing));
-  }
-
-  const vehicleDemo = withEmptyInventoryDemoFixtures(vehicles, "vehicle", 24);
-  vehicles = vehicleDemo.items;
-
-  if (sort === "price_asc") {
-    vehicles = [...vehicles].sort((a, b) => Number(a.price) - Number(b.price));
-  } else if (sort === "price_desc") {
-    vehicles = [...vehicles].sort((a, b) => Number(b.price) - Number(a.price));
-  } else if (sort === "featured" || featuredOnly) {
-    vehicles = [...vehicles].sort(
-      (a, b) => Number(isFeaturedActive(b)) - Number(isFeaturedActive(a)),
-    );
-  } else if (sort === "mileage" || first(sp.max_mileage)) {
-    vehicles = [...vehicles].sort(
-      (a, b) =>
-        (Number(a.mileage) || Number.POSITIVE_INFINITY) -
-        (Number(b.mileage) || Number.POSITIVE_INFINITY),
-    );
-  } else {
-    vehicles = [...vehicles].sort(
-      (a, b) =>
-        Number(isFeaturedActive(b)) - Number(isFeaturedActive(a)) ||
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-    );
+  if (supabase) {
+    const result = await queryPublicVehiclesPage(supabase, {
+      q: first(sp.q),
+      state,
+      city,
+      auto_category: first(sp.category),
+      make: first(sp.make),
+      model: first(sp.model),
+      min_year: Number.isFinite(minYear) ? minYear : undefined,
+      max_year: Number.isFinite(maxYear) ? maxYear : undefined,
+      min_price: first(sp.min_price) ? Number(first(sp.min_price)) : undefined,
+      max_price: first(sp.max_price) ? Number(first(sp.max_price)) : undefined,
+      max_mileage: Number.isFinite(maxMileage) ? maxMileage : undefined,
+      transmission: first(sp.transmission),
+      fuel_type: first(sp.fuel),
+      condition: queryCondition,
+      body_type: bodyType,
+      usedConditionsOnly,
+      verifiedOnly,
+      featured: featuredOnly || undefined,
+      sort: sortMode,
+      page,
+      pageSize: PAGE_SIZE,
+    });
+    total = result.total;
+    vehicles = result.items;
   }
 
-  const total = vehicles.length;
+  const vehicleDemo =
+    page === 1 && total === 0
+      ? withEmptyInventoryDemoFixtures(vehicles, "vehicle", PAGE_SIZE)
+      : { items: vehicles, isDemo: false };
+  if (vehicleDemo.isDemo) {
+    vehicles = vehicleDemo.items;
+    total = vehicles.length;
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageSafe = Math.min(page, totalPages);
-  const pageSlice = vehicles.slice(
-    (pageSafe - 1) * PAGE_SIZE,
-    pageSafe * PAGE_SIZE,
-  );
 
   const qs = new URLSearchParams();
   for (const key of [
     "q",
     "category",
     "condition",
+    "vehicle_condition",
+    "body_type",
     "sort",
     "state",
     "city",
@@ -174,6 +157,7 @@ export default async function VehiclesPage({
   function pageHref(p: number) {
     const next = new URLSearchParams(qs);
     if (p > 1) next.set("page", String(p));
+    else next.delete("page");
     const s = next.toString();
     return s ? `/vehicles?${s}` : "/vehicles";
   }
@@ -182,6 +166,7 @@ export default async function VehiclesPage({
     first(sp.q) ||
       first(sp.category) ||
       conditionParam ||
+      bodyType ||
       first(sp.make) ||
       first(sp.model) ||
       state ||
@@ -220,7 +205,7 @@ export default async function VehiclesPage({
           filtersDefaultOpen={false}
         >
           <section className="mt-1 w-full px-3 lg:px-6 xl:px-8">
-            {pageSlice.length === 0 ? (
+            {vehicles.length === 0 ? (
               <DiscoveryEmptyPanel
                 category="vehicle"
                 title={hasFilters ? "No vehicles match" : "Start exploring vehicles"}
@@ -234,14 +219,17 @@ export default async function VehiclesPage({
             ) : (
               <>
                 <ul className={BROWSE_GRID_CLASS}>
-                  {pageSlice.map((v) => (
+                  {vehicles.map((v) => (
                     <li key={v.id}>
                       <VehicleCard vehicle={v} variant="browse" />
                     </li>
                   ))}
                 </ul>
                 {totalPages > 1 ? (
-                  <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-6">
+                  <nav
+                    className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-6"
+                    aria-label="Vehicle results pagination"
+                  >
                     {pageSafe > 1 ? (
                       <Link
                         href={pageHref(pageSafe - 1)}
@@ -251,7 +239,8 @@ export default async function VehiclesPage({
                       </Link>
                     ) : null}
                     <span className="text-sm text-muted">
-                      {pageSafe} / {totalPages}
+                      Page {pageSafe} of {totalPages}
+                      {total > 0 ? ` · ${total} listings` : ""}
                     </span>
                     {pageSafe < totalPages ? (
                       <Link

@@ -1,15 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Profile } from "@/types/database";
-import { SUBSCRIPTION_DURATION_DAYS } from "@/lib/subscriptions/constants";
+import { GROWTH_PHASE_FREE_LISTING_CAP } from "@/lib/monetization/capacity";
+import {
+  getMarketplaceMonetizationPolicy,
+  type MarketplaceMonetizationPolicyRow,
+} from "@/lib/monetization/phase-service";
+import { phaseFreeListingCap } from "@/lib/monetization/capacity";
 
 export const STARTER_PLAN_CODE = "free" as const;
 
-/** Listing slots by starter month (1-indexed). Month 3+ uses last value. */
-export const STARTER_MONTHLY_LIMITS = [3, 2, 1] as const;
-
 export type StarterPlanInfo = {
   isStarter: boolean;
-  month: number;
   listingLimit: number;
   startedAt: string | null;
 };
@@ -21,54 +22,55 @@ export function isOnStarterPlan(
   return !code || code === STARTER_PLAN_CODE;
 }
 
-export function getStarterPlanMonth(
-  startedAt: string | Date,
-  now: Date = new Date()
-): number {
-  const start = typeof startedAt === "string" ? new Date(startedAt) : startedAt;
-  if (Number.isNaN(start.getTime())) return 1;
-  const days = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-  if (days < 0) return 1;
-  return Math.floor(days / SUBSCRIPTION_DURATION_DAYS) + 1;
-}
-
-export function getStarterListingLimit(month: number): number {
-  if (month <= 1) return STARTER_MONTHLY_LIMITS[0];
-  if (month === 2) return STARTER_MONTHLY_LIMITS[1];
-  return STARTER_MONTHLY_LIMITS[2];
-}
-
 export type StarterPlanProfile = Partial<
   Pick<Profile, "subscription_plan_code" | "starter_plan_started_at" | "created_at">
 >;
 
-export function resolveStarterPlanInfo(profile: StarterPlanProfile | null): StarterPlanInfo {
+export function resolveStarterPlanInfo(
+  profile: StarterPlanProfile | null,
+  policy?: Pick<MarketplaceMonetizationPolicyRow, "phase">
+): StarterPlanInfo {
   if (!profile || !isOnStarterPlan(profile)) {
-    return { isStarter: false, month: 0, listingLimit: 0, startedAt: null };
+    return { isStarter: false, listingLimit: 0, startedAt: null };
   }
 
   const startedAt = profile.starter_plan_started_at ?? profile.created_at ?? null;
-  const month = startedAt ? getStarterPlanMonth(startedAt) : 1;
+  if (!policy?.phase) {
+    throw new Error("resolveStarterPlanInfo requires marketplace policy phase");
+  }
+  const phase = policy.phase;
 
   return {
     isStarter: true,
-    month,
-    listingLimit: getStarterListingLimit(month),
+    listingLimit: phaseFreeListingCap(phase),
     startedAt,
   };
 }
 
-export function getStarterListingLimitForProfile(profile: StarterPlanProfile | null): number {
-  return resolveStarterPlanInfo(profile).listingLimit;
+export function getStarterListingLimitForProfile(
+  profile: StarterPlanProfile | null,
+  policy?: Pick<MarketplaceMonetizationPolicyRow, "phase">
+): number {
+  return resolveStarterPlanInfo(profile, policy).listingLimit;
 }
+
+/** @deprecated Starter month decay removed — marketplace phase controls free capacity. */
+export const STARTER_MONTHLY_LIMITS = [GROWTH_PHASE_FREE_LISTING_CAP] as const;
 
 export async function getStarterPlanAdminMetrics(admin: SupabaseClient): Promise<{
   starterAccounts: number;
   starterAtCap: number;
-  starterMonth2OrLater: number;
   paidUpgrades30d: number;
 }> {
   const d30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const { reconcileMarketplaceMonetizationPhase } = await import(
+    "@/lib/monetization/reconcile"
+  );
+  await reconcileMarketplaceMonetizationPhase(admin).catch((err) => {
+    console.warn("[starter-plan-metrics] monetization reconcile skipped:", err);
+  });
+  const policy = await getMarketplaceMonetizationPolicy(admin);
+  const freeCap = phaseFreeListingCap(policy.phase);
 
   const { data: paidPlans } = await admin
     .from("subscription_plans")
@@ -96,7 +98,6 @@ export async function getStarterPlanAdminMetrics(admin: SupabaseClient): Promise
 
   const starterRows = starters ?? [];
   let starterAtCap = 0;
-  let starterMonth2OrLater = 0;
 
   const starterIds = starterRows.map((row) => row.id as string);
   const activeCounts = new Map<string, number>();
@@ -117,16 +118,13 @@ export async function getStarterPlanAdminMetrics(admin: SupabaseClient): Promise
   }
 
   for (const row of starterRows) {
-    const info = resolveStarterPlanInfo(row as Profile);
-    if (info.month >= 2) starterMonth2OrLater += 1;
     const active = activeCounts.get(row.id as string) ?? 0;
-    if (active >= info.listingLimit) starterAtCap += 1;
+    if (active >= freeCap) starterAtCap += 1;
   }
 
   return {
     starterAccounts: starterRows.length,
     starterAtCap,
-    starterMonth2OrLater,
     paidUpgrades30d,
   };
 }

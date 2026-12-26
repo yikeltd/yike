@@ -14,8 +14,24 @@ import { internalTrustRankAdjustment } from "@/lib/trust/score-engine/ranking";
 import { listingConfidenceRankAdjustment } from "@/lib/trust/confidence";
 import { imageQualityRankAdjustment } from "@/lib/trust/image-quality";
 import { propertySearchRelevance } from "@/lib/search-relevance";
+import {
+  getListingLimitForPhase,
+  GROWTH_PHASE_FREE_LISTING_CAP,
+  MONETIZED_PHASE_FREE_LISTING_CAP,
+} from "@/lib/monetization/capacity";
+import type { MarketplaceMonetizationPhase } from "@/lib/monetization/constants";
 
-export const UNVERIFIED_AGENT_LISTING_LIMIT = 3;
+/** Growth-phase free cap (default until monetisation thresholds activate). */
+export const GROWTH_LISTING_CAP = GROWTH_PHASE_FREE_LISTING_CAP;
+
+/** Monetised-phase free cap after marketplace monetisation activates. */
+export const MONETIZED_LISTING_CAP = MONETIZED_PHASE_FREE_LISTING_CAP;
+
+/**
+ * @deprecated Prefer {@link getListingLimit} with an explicit phase from {@link getMarketplaceMonetizationPolicy}.
+ * Defaults to growth-phase free cap (10), not monetised cap (3).
+ */
+export const UNVERIFIED_AGENT_LISTING_LIMIT = GROWTH_PHASE_FREE_LISTING_CAP;
 
 export type AgentProfileSlice = Pick<
   Profile,
@@ -26,7 +42,11 @@ export type AgentProfileSlice = Pick<
 
 export type ListingLimitProfile = Pick<
   Profile,
-  "listing_limit" | "subscription_plan_code" | "starter_plan_started_at" | "created_at"
+  | "listing_limit"
+  | "listing_limit_reason"
+  | "subscription_plan_code"
+  | "starter_plan_started_at"
+  | "created_at"
 >;
 
 const LISTER_ROLES = new Set([
@@ -66,15 +86,22 @@ export function canListProperties(
   return isListerProfile(profile);
 }
 
+export type GetListingLimitOptions = {
+  phase: MarketplaceMonetizationPhase;
+  hasActivePaidSubscription?: boolean;
+  planActiveListingLimit?: number | null;
+  planCode?: string | null;
+};
+
 export function getListingLimit(
-  profile: Partial<ListingLimitProfile> | null | undefined
+  profile: Partial<ListingLimitProfile> | null | undefined,
+  options: GetListingLimitOptions
 ): number | null {
-  if (!profile) return UNVERIFIED_AGENT_LISTING_LIMIT;
-  if (profile.subscription_plan_code === "developer") return null;
-  if (profile.listing_limit !== null && profile.listing_limit !== undefined) {
-    return profile.listing_limit;
-  }
-  return UNVERIFIED_AGENT_LISTING_LIMIT;
+  return getListingLimitForPhase(profile, options.phase, {
+    hasActivePaidSubscription: options.hasActivePaidSubscription,
+    planActiveListingLimit: options.planActiveListingLimit,
+    planCode: options.planCode,
+  });
 }
 
 export function countAsActiveListing(

@@ -188,7 +188,7 @@ export function ListingForm({
   initial,
   initialValueDriverKeys = [],
   activeCount = 0,
-  listingLimit = null,
+  listingLimit,
   listingFormAd = null,
   profile = null,
 }: ListingFormProps) {
@@ -654,7 +654,7 @@ export function ListingForm({
         return;
       }
 
-      if (listingLimit !== null && activeCount >= listingLimit) {
+      if (typeof listingLimit === "number" && activeCount >= listingLimit) {
         setError(LISTING_LIMIT_REACHED_MESSAGE);
         return;
       }
@@ -1074,7 +1074,7 @@ export function ListingForm({
             View my listings
           </Link>
           <Link
-            href="/agent/listings/new"
+            href="/agent/listings/property"
             className="flex h-12 w-full items-center justify-center rounded-xl text-sm font-semibold text-navy hover:bg-surface"
           >
             Post another property

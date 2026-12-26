@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -15,10 +14,8 @@ export async function POST(
     return NextResponse.json({ error: "Invalid listing id" }, { status: 400 });
   }
 
-  let admin: SupabaseClient;
-  try {
-    admin = createAdminClient();
-  } catch {
+  const admin = tryCreateAdminClient();
+  if (!admin) {
     return NextResponse.json({ error: "Unavailable" }, { status: 503 });
   }
 

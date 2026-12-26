@@ -8,7 +8,8 @@ import { finalizeLeadRouting } from "@/lib/leads/pipeline";
 import { buildSupportFallbackResult } from "@/lib/leads/fallback";
 import { validateLeadRequest } from "@/lib/leads/validation";
 import { buildLeadAttribution, buildLeadAttributionMetadata } from "@/lib/leads/attribution";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
+import { jsonError } from "@/lib/api/http";
 import type { AgentRoutingProfile, ListingRoutingContext } from "@/lib/leads/routing-types";
 import type { LeadType } from "@/lib/leads/types";
 import { decideCallRouting, buildTelUrl } from "@/lib/leads/call-routing";
@@ -59,15 +60,15 @@ export async function POST(request: Request) {
   const userAgent = request.headers.get("user-agent");
 
   const supabase = await createClient();
-  let userId: string | null = null;
-  if (supabase) {
-    const { data } = await supabase.auth.getUser();
-    userId = data.user?.id ?? null;
+  if (!supabase) {
+    return jsonError("Service unavailable", 503);
   }
 
-  const validation = supabase
-    ? await validateLeadRequest(supabase, listingId, agentId)
-    : null;
+  let userId: string | null = null;
+  const { data: authData } = await supabase.auth.getUser();
+  userId = authData.user?.id ?? null;
+
+  const validation = await validateLeadRequest(supabase, listingId, agentId);
 
   if (validation && !validation.ok) {
     if (validation.code === "invalid_ids" || validation.code === "missing_ids") {
@@ -94,6 +95,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({
         ok: true,
+        leadPersisted: false,
         yikeReference: ref,
         redirectUrl: fb.redirectUrl,
         handoffUrl: fb.handoffUrl,
@@ -153,10 +155,15 @@ export async function POST(request: Request) {
     ? logResult.yikeReference
     : generateLeadReference(city, area);
 
-  if (!logResult.ok) {
-    console.warn("[leads/track] logging skipped:", logResult.error);
-  } else {
-    const admin = createAdminClient();
+  if (!logResult.ok && !logResult.cooldown) {
+    console.error("[leads/track] logging failed:", logResult.error);
+    return jsonError("Could not record your enquiry. Please try again.", 503);
+  }
+
+  const leadPersisted = logResult.ok;
+
+  if (logResult.ok) {
+    const admin = tryCreateAdminClient();
     if (admin) {
       const dedupeKey = buildDedupeKey({
         listingId,
@@ -268,7 +275,7 @@ export async function POST(request: Request) {
         agentId,
         visitor: { userId, guestId, ipHash: hashClientIp(ip) },
       });
-      const adminForDup = createAdminClient();
+      const adminForDup = tryCreateAdminClient();
       if (adminForDup) {
         const { data: dupId } = await adminForDup.rpc("yike_find_duplicate_lead", {
           p_listing_id: listingId,
@@ -353,6 +360,7 @@ export async function POST(request: Request) {
       if (callDecision.allow_direct_call && callDecision.phone_number) {
         return NextResponse.json({
           ok: true,
+          leadPersisted,
           yikeReference,
           callAllowed: true,
           routeType: "direct_call",
@@ -368,6 +376,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         ok: true,
+        leadPersisted,
         yikeReference,
         callAllowed: false,
         routeType: "whatsapp_fallback",
@@ -394,6 +403,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({
         ok: true,
+        leadPersisted: false,
         yikeReference,
         callAllowed: false,
         routeType: "whatsapp_fallback",
@@ -458,6 +468,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
+      leadPersisted,
       yikeReference,
       redirectUrl: pipeline.redirectUrl,
       handoffUrl: pipeline.handoffUrl,
@@ -482,6 +493,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       ok: true,
+      leadPersisted: false,
       yikeReference,
       redirectUrl: fb.redirectUrl,
       handoffUrl: fb.handoffUrl,

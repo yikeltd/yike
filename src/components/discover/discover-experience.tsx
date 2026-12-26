@@ -33,7 +33,6 @@ import {
 } from "@/lib/swipe/analytics";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/components/auth/auth-provider";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { recordEngagementSave } from "@/lib/engagement";
 import {
@@ -176,15 +175,9 @@ export function DiscoverExperience({ properties, vehicles }: Props) {
         },
         async () => {
           if (!isSupabaseConfigured()) return;
-          const supabase = createClient();
-          const {
-            data: { user: u },
-          } = await supabase.auth.getUser();
-          if (!u) return;
-          await supabase.from("favorites").upsert(
-            { user_id: u.id, property_id: property.id },
-            { onConflict: "user_id,property_id", ignoreDuplicates: true }
-          );
+          const { toggleFavoriteApi } = await import("@/lib/favorites/client");
+          const result = await toggleFavoriteApi(property.id);
+          if (!result.ok || !result.saved) return;
           setListingSaved(property.id, true);
           recordEngagementSave();
           trackSavedListing(property.id, {

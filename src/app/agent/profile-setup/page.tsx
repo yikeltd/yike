@@ -13,7 +13,7 @@ export default async function ProfileSetupPage({
     skipProfileSetup: true,
   });
   const { next } = await searchParams;
-  const nextPath = safeNextPath(next, "/agent/listings/new");
+  const nextPath = safeNextPath(next, "/agent/listings/choose");
   const listingFlow = nextPath.includes("/listings/");
 
   if (hasBasicListingProfile(profile)) {

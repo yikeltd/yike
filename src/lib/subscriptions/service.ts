@@ -12,11 +12,9 @@ import {
   type SubscriptionPlanCode,
   type SubscriptionStatus,
 } from "@/lib/subscriptions/constants";
-import {
-  getStarterListingLimit,
-  getStarterPlanAdminMetrics,
-  getStarterPlanMonth,
-} from "@/lib/subscriptions/starter-plan";
+import { getStarterPlanAdminMetrics } from "@/lib/subscriptions/starter-plan";
+import { GROWTH_PHASE_FREE_LISTING_CAP } from "@/lib/monetization/capacity";
+import { reconcileMarketplaceMonetizationPhase } from "@/lib/monetization/reconcile";
 
 export type SubscriptionPlan = {
   id: string;
@@ -241,20 +239,22 @@ async function revertProfileToFree(admin: SupabaseClient, userId: string): Promi
   const starterStartedAt = hadPaid
     ? now
     : (profile?.starter_plan_started_at ?? profile?.created_at ?? now);
-  const listingLimit = getStarterListingLimit(getStarterPlanMonth(starterStartedAt));
 
   await admin
     .from("profiles")
     .update({
       subscription_plan_code: "free",
       starter_plan_started_at: starterStartedAt,
-      listing_limit: listingLimit,
+      listing_limit: null,
       listing_limit_reason: "subscription:free",
       listing_limit_updated_at: now,
       updated_at: now,
     })
     .eq("id", userId);
 }
+
+/** Cached profile limit after revert — used by admin dashboards only. */
+export const FREE_TIER_PHASE_LISTING_CAP = GROWTH_PHASE_FREE_LISTING_CAP;
 
 export async function activateSubscriptionFromPayment(
   admin: SupabaseClient,
@@ -324,6 +324,10 @@ export async function activateSubscriptionFromPayment(
     paymentOrderId: input.paymentOrderId,
   });
 
+  await reconcileMarketplaceMonetizationPhase(admin).catch((err) => {
+    console.warn("[subscription] monetization reconcile after activate:", err);
+  });
+
   logPaymentAudit({
     action: "subscription_activated",
     actorId: input.userId,
@@ -389,6 +393,10 @@ export async function expireDueSubscriptions(admin: SupabaseClient): Promise<num
     }
   }
 
+  await reconcileMarketplaceMonetizationPhase(admin).catch((err) => {
+    console.warn("[subscription] monetization reconcile after expiry:", err);
+  });
+
   return data.length;
 }
 
@@ -424,7 +432,6 @@ export async function getSubscriptionDashboardMetrics(admin: SupabaseClient): Pr
   subscriptionRevenue30d: number;
   starterAccounts: number;
   starterAtCap: number;
-  starterMonth2OrLater: number;
   paidUpgrades30d: number;
 }> {
   const d30 = new Date(Date.now() - 30 * 86_400_000).toISOString();

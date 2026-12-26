@@ -223,7 +223,7 @@ export function PricingPlans({
           <div className="mt-6">
             {isFree ? (
               <Link
-                href={isLoggedIn ? "/agent/listings/new" : "/auth/signup"}
+                href={isLoggedIn ? "/agent/listings/choose" : "/auth/signup"}
                 prefetch
                 className={cn(
                   "pressable flex w-full items-center justify-center rounded-full px-4 py-2.5 text-xs font-bold transition-all",

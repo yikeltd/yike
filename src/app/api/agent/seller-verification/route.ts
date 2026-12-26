@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isEmailVerified } from "@/lib/auth";
 import { NIGERIAN_STATES } from "@/lib/constants";
-import { UNVERIFIED_AGENT_LISTING_LIMIT } from "@/lib/agent-tiers";
 import { applyAmbassadorAttribution } from "@/lib/ambassador/attribution";
 import { getAmbassadorRefFromCookies } from "@/lib/ambassador/cookie";
 import { syncProfileVerificationMeta } from "@/lib/verification/enforcement";
@@ -80,7 +79,7 @@ async function ensureSellerRole(
   const now = new Date().toISOString();
   const payload: Record<string, unknown> = {
     role: "agent_unverified",
-    listing_limit: UNVERIFIED_AGENT_LISTING_LIMIT,
+    listing_limit: null,
     subscription_plan_code: "free",
     starter_plan_started_at: now,
     listing_limit_reason: "subscription:free",

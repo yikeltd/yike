@@ -74,7 +74,7 @@ const VEHICLE_BODY: { pattern: RegExp; value: string }[] = [
   { pattern: /\bsedan(s)?\b/i, value: "sedan" },
   { pattern: /\bhatchback(s)?\b/i, value: "hatchback" },
   { pattern: /\bpick\s*-?\s*up(s)?\b/i, value: "pickup" },
-  { pattern: /\btruck(s)?\b/i, value: "truck text-bold" },
+  { pattern: /\btruck(s)?\b/i, value: "truck" },
   { pattern: /\bbus(es)?\b/i, value: "bus" },
   { pattern: /\bmotorcycle(s)?|bike(s)?\b/i, value: "motorcycle" },
   { pattern: /\btricycle(s)?|keke\b/i, value: "tricycle" },
@@ -374,7 +374,7 @@ export function smartSearchToUrlParams(
   if (parsed.make) params.set("make", parsed.make);
   if (parsed.model) params.set("model", parsed.model);
   if (parsed.body_type) params.set("body_type", parsed.body_type);
-  if (parsed.vehicle_condition) params.set("vehicle_condition", parsed.vehicle_condition);
+  if (parsed.vehicle_condition) params.set("condition", parsed.vehicle_condition);
   if (parsed.agent_role) params.set("role", parsed.agent_role);
   if (parsed.q && !parsed.city && !parsed.area && !parsed.state && !parsed.make) {
     params.set("q", parsed.q);

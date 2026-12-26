@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { recordEngagementSave } from "@/lib/engagement";
 import { trackSavedListing, type NotInterestedReason } from "@/lib/browse-preferences";
@@ -164,15 +163,9 @@ export function BrowseSlide({
       },
       async () => {
         if (!isSupabaseConfigured()) return;
-        const supabase = createClient();
-        const {
-          data: { user: u },
-        } = await supabase.auth.getUser();
-        if (!u) return;
-        await supabase.from("favorites").upsert(
-          { user_id: u.id, property_id: property.id },
-          { onConflict: "user_id,property_id", ignoreDuplicates: true }
-        );
+        const { toggleFavoriteApi } = await import("@/lib/favorites/client");
+        const result = await toggleFavoriteApi(property.id);
+        if (!result.ok || !result.saved) return;
         setListingSaved(property.id, true);
         recordEngagementSave();
         trackSavedListing(property.id, {

@@ -6,6 +6,10 @@ import {
   mapPlanRow,
   SUBSCRIPTION_STATUS_TABS,
 } from "@/lib/subscriptions/service";
+import {
+  computeMarketplaceMonetizationMetrics,
+  getMarketplaceMonetizationPolicy,
+} from "@/lib/monetization/phase-service";
 import type { UserSubscriptionStatus } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -34,10 +38,13 @@ export async function GET(request: Request) {
     query = query.eq("status", status);
   }
 
-  const [{ data, error }, metrics] = await Promise.all([
-    query,
-    getSubscriptionDashboardMetrics(admin),
-  ]);
+  const [{ data, error }, metrics, monetizationPolicy, monetizationMetrics] =
+    await Promise.all([
+      query,
+      getSubscriptionDashboardMetrics(admin),
+      getMarketplaceMonetizationPolicy(admin),
+      computeMarketplaceMonetizationMetrics(admin),
+    ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -52,6 +59,10 @@ export async function GET(request: Request) {
       };
     }),
     metrics,
+    monetization: {
+      policy: monetizationPolicy,
+      metrics: monetizationMetrics,
+    },
     tabs: SUBSCRIPTION_STATUS_TABS.map((id) => ({
       id,
       label: id.charAt(0).toUpperCase() + id.slice(1),

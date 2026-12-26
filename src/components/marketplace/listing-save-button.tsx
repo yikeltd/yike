@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import {
   isGuestFavorite,
   toggleGuestFavorite,
 } from "@/lib/guest-favorites";
+import { fetchFavoriteState, toggleFavoriteApi } from "@/lib/favorites/client";
 import { useAuth } from "@/components/auth/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +20,10 @@ export function ListingSaveButton({
   /** Icon-only for dense browse cards. */
   compact?: boolean;
 }) {
-  const { user } = useAuth();
+  const { user, setListingSaved } = useAuth();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,15 +32,8 @@ export function ListingSaveButton({
         setSaved(isGuestFavorite(listingId));
         return;
       }
-      const supabase = createClient();
-      if (!supabase) return;
-      const { data } = await supabase
-        .from("favorites")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("property_id", listingId)
-        .maybeSingle();
-      if (!cancelled) setSaved(Boolean(data));
+      const state = await fetchFavoriteState(listingId);
+      if (!cancelled) setSaved(state.saved);
     }
     void load();
     return () => {
@@ -50,62 +44,63 @@ export function ListingSaveButton({
   async function toggle() {
     if (busy) return;
     setBusy(true);
+    setError(null);
     if (!user) {
       setSaved(toggleGuestFavorite(listingId));
       setBusy(false);
       return;
     }
-    const supabase = createClient();
-    if (!supabase) {
+    const result = await toggleFavoriteApi(listingId);
+    if (!result.ok) {
+      setError(result.error);
       setBusy(false);
       return;
     }
-    if (saved) {
-      await supabase
-        .from("favorites")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("property_id", listingId);
-      setSaved(false);
-    } else {
-      await supabase.from("favorites").insert({
-        user_id: user.id,
-        property_id: listingId,
-      });
-      setSaved(true);
-    }
+    setSaved(result.saved);
+    setListingSaved(listingId, result.saved);
     setBusy(false);
   }
 
+  const label = error ?? (saved ? "Saved" : "Save");
+
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        void toggle();
-      }}
-      disabled={busy}
-      aria-label={saved ? "Remove from saved" : "Save listing"}
-      className={cn(
-        compact
-          ? "pressable inline-flex h-7 w-7 items-center justify-center rounded-full text-navy hover:bg-navy/5"
-          : "inline-flex items-center gap-1.5 rounded-full border border-navy/12 bg-white px-3 py-1.5 text-xs font-bold text-navy",
-        className,
-      )}
-    >
-      <Heart
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void toggle();
+        }}
+        disabled={busy}
+        aria-label={error ? error : saved ? "Remove from saved" : "Save listing"}
         className={cn(
-          compact ? "h-3.5 w-3.5" : "h-4 w-4",
-          saved && "animate-heart-pop",
-          saved
-            ? compact
-              ? "fill-red-500 text-red-500"
-              : "fill-gold text-gold"
-            : "text-navy/50"
+          compact
+            ? "pressable inline-flex h-7 w-7 items-center justify-center rounded-full text-navy hover:bg-navy/5"
+            : "inline-flex items-center gap-1.5 rounded-full border border-navy/12 bg-white px-3 py-1.5 text-xs font-bold text-navy",
+          error && !compact && "border-red-200 text-red-700",
+          className,
         )}
-      />
-      {compact ? null : saved ? "Saved" : "Save"}
-    </button>
+      >
+        <Heart
+          className={cn(
+            compact ? "h-3.5 w-3.5" : "h-4 w-4",
+            saved && !error && "animate-heart-pop",
+            saved && !error
+              ? compact
+                ? "fill-red-500 text-red-500"
+                : "fill-gold text-gold"
+              : "text-navy/50",
+            error && "text-red-500"
+          )}
+        />
+        {compact ? null : label}
+      </button>
+      {error && compact ? (
+        <span className="sr-only" role="status">
+          {error}
+        </span>
+      ) : null}
+    </>
   );
 }

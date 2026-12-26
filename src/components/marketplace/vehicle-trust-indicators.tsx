@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, FileCheck, CheckCircle2, SearchCheck, Lock, Info, X, Award, Wrench, ShieldAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  ShieldCheck,
+  CheckCircle2,
+  ShieldAlert,
+  Lock,
+  Info,
+  X,
+  Award,
+} from "lucide-react";
+import { cn, isVerifiedAgent } from "@/lib/utils";
 import type { Property } from "@/types/database";
 
 export type VehicleTrustIndicatorType =
@@ -27,16 +35,15 @@ export function getVehicleTrustIndicators(vehicle: Property | {
   agent?: unknown;
   extras?: Record<string, unknown> | null;
 }): VehicleTrustIndicatorItem[] {
-  const agentObj = (vehicle.agent as Record<string, unknown> | null) || {};
-  const isDealerVerified = Boolean(
-    agentObj.verified_badge ||
-    agentObj.is_verified_agent ||
-    agentObj.account_type === "dealer"
-  );
-  const isVehicleVerified = Boolean(vehicle.is_verified_listing);
+  const agent = vehicle.agent as Parameters<typeof isVerifiedAgent>[0] | null | undefined;
   const extras = (vehicle.extras as Record<string, unknown> | null) || {};
-  const vinVerified = Boolean(extras.vin_verified || isVehicleVerified);
-  const inspected = Boolean(extras.inspection_passed || isVehicleVerified);
+  const vinVerified = Boolean(extras.vin_verified);
+  const inspected = Boolean(extras.inspection_passed);
+  const accidentFreeVerified = Boolean(
+    extras.accident_free_verified || extras.history_report_verified
+  );
+  const dealerVerified = agent ? isVerifiedAgent(agent) : false;
+  const escrowReady = Boolean(extras.escrow_ready);
 
   return [
     {
@@ -44,50 +51,55 @@ export function getVehicleTrustIndicators(vehicle: Property | {
       label: "VIN & Title Verified",
       shortLabel: "VIN Verified",
       description:
-        "Chassis VIN has been cross-checked against custom import databases to confirm clean title & zero theft alerts.",
+        "Chassis VIN was checked against import and title records as part of a Yike verification record.",
       icon: ShieldCheck,
-      badgeClass: "bg-blue-50 text-blue-900 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
+      badgeClass:
+        "bg-blue-50 text-blue-900 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
       active: vinVerified,
     },
     {
       id: "inspection",
-      label: "150-Point Inspection Passed",
-      shortLabel: "150-Point Inspected",
+      label: "Mechanic Inspection on File",
+      shortLabel: "Inspection Verified",
       description:
-        "Engine compression, transmission shift, suspension, OBD2 diagnostic scan, and A/C cooling verified by Yike Auto Mechanics.",
+        "A Yike-accredited inspection report is on file for this listing — not seller marketing copy.",
       icon: CheckCircle2,
-      badgeClass: "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+      badgeClass:
+        "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
       active: inspected,
     },
     {
       id: "accident_free",
-      label: "Accident & Flood Free",
-      shortLabel: "Flood & Crash Free",
+      label: "History Report Verified",
+      shortLabel: "History Verified",
       description:
-        "Exterior panels, chassis frame, and undercarriage inspected for zero structural crash or saltwater flood damage.",
+        "Accident and flood history were reviewed as part of a verification record tied to this listing.",
       icon: ShieldAlert,
-      badgeClass: "bg-purple-50 text-purple-900 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
-      active: isVehicleVerified,
+      badgeClass:
+        "bg-purple-50 text-purple-900 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
+      active: accidentFreeVerified,
     },
     {
       id: "dealer",
       label: "Verified Auto Showroom",
       shortLabel: "Verified Dealer",
       description:
-        "Listing seller is a registered auto dealership with physical showroom premises verified by Yike Compliance.",
+        "Seller identity and showroom details passed Yike’s agent verification checks.",
       icon: Award,
-      badgeClass: "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/50 dark:text-gold dark:border-amber-800",
-      active: isDealerVerified,
+      badgeClass:
+        "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/50 dark:text-gold dark:border-amber-800",
+      active: dealerVerified,
     },
     {
       id: "escrow",
       label: "Yike Auto Escrow Ready",
       shortLabel: "Escrow Ready",
       description:
-        "Your purchase deposit is held securely until you inspect the vehicle, verify ownership papers, and sign the bill of sale.",
+        "Escrow is available for this listing when enabled on the platform — confirm with the seller before paying.",
       icon: Lock,
-      badgeClass: "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-gold dark:border-amber-700",
-      active: true,
+      badgeClass:
+        "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-gold dark:border-amber-700",
+      active: escrowReady,
     },
   ];
 }
@@ -116,7 +128,7 @@ export function VehicleTrustIndicators({
           Automotive Trust & Verification
         </h4>
         <span className="text-[10px] font-semibold text-navy/40 dark:text-white/40">
-          Tap badge for report
+          Tap badge for details
         </span>
       </div>
 
@@ -141,7 +153,6 @@ export function VehicleTrustIndicators({
         })}
       </div>
 
-      {/* DETAIL MODAL / BOTTOM SHEET */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-navy/70 p-4 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-navy p-6 shadow-2xl space-y-4 border border-navy/10 dark:border-white/10 animate-in slide-in-from-bottom-4 duration-200">
@@ -155,7 +166,7 @@ export function VehicleTrustIndicators({
                     {selected.label}
                   </h3>
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                    Verified Inspection Active
+                    Backed by verification record
                   </span>
                 </div>
               </div>
@@ -171,13 +182,6 @@ export function VehicleTrustIndicators({
             <p className="text-xs leading-relaxed text-navy/80 dark:text-white/80">
               {selected.description}
             </p>
-
-            <div className="rounded-2xl bg-slate-50 dark:bg-white/5 p-3 text-[11px] font-medium text-navy/70 dark:text-white/70 space-y-1">
-              <p className="font-bold text-navy dark:text-white">Yike Auto Assurance Guarantee:</p>
-              <p>
-                Every automotive verification check protects buyers against stolen vehicles, hidden flood damage, tampered odometers, and fraudulent car listings across Nigeria.
-              </p>
-            </div>
 
             <button
               type="button"

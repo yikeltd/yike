@@ -3,6 +3,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { appendDiscoverableVehicleFilters } from "@/lib/properties/public-discovery-query";
+import { applyVerifiedListingSqlFilter } from "@/lib/hub-filters";
 import type { AssetType, Property, PropertyStatus } from "@/types/database";
 import type { MarketplaceListingRow } from "@/lib/search/types";
 import type { VehicleCategoryId } from "@/lib/marketplace/vehicle-specs";
@@ -94,37 +96,57 @@ export type VehicleSearchParams = {
   transmission?: string;
   fuel_type?: string;
   condition?: string;
+  body_type?: string;
   min_mileage?: number;
   max_mileage?: number;
   featured?: boolean;
   limit?: number;
+  offset?: number;
+  sort?: VehicleSortMode;
+  usedConditionsOnly?: boolean;
+  verifiedOnly?: boolean;
 };
 
-const VEHICLE_SELECT = `
-  *,
-  agent:profiles!properties_agent_id_fkey (
-    id, full_name, phone, whatsapp, avatar_url,
-    verification_status, agent_type, role, account_type,
-    verified_badge, ranking_score, is_verified_agent,
-    company_name, public_slug, created_at, listing_limit
-  )
-`;
+export type VehicleSortMode =
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "mileage"
+  | "featured";
 
-export async function queryPublicVehicles(
-  client: SupabaseClient,
-  params: VehicleSearchParams = {},
-): Promise<Property[]> {
-  const limit = Math.min(Math.max(params.limit ?? 24, 1), 48);
-  let query = client
-    .from("properties")
-    .select(VEHICLE_SELECT)
-    .eq("asset_type", "VEHICLE")
-    .eq("status", "approved")
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false })
-    .limit(limit);
+export type PaginatedVehiclesResult = {
+  items: Property[];
+  total: number;
+};
 
+const USED_VEHICLE_CONDITIONS = [
+  "used",
+  "nigerian_used",
+  "foreign_used",
+  "certified",
+] as const;
+
+export function normalizeVehicleSortMode(
+  sort: string | undefined,
+  featuredOnly: boolean
+): VehicleSortMode {
+  if (featuredOnly || sort === "featured") return "featured";
+  if (sort === "price_asc") return "price_asc";
+  if (sort === "price_desc") return "price_desc";
+  if (sort === "mileage") return "mileage";
+  return "newest";
+}
+
+export function vehiclePageOffset(page: number, pageSize: number): number {
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const safeSize = Math.min(Math.max(pageSize, 1), 48);
+  return (safePage - 1) * safeSize;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyVehicleSearchFilters(query: any, params: VehicleSearchParams) {
   if (params.featured) query = query.eq("is_featured", true);
+  query = applyVerifiedListingSqlFilter(query, params.verifiedOnly);
   if (params.state) query = query.ilike("state", `%${params.state}%`);
   if (params.city) query = query.ilike("city", `%${params.city}%`);
   if (params.auto_category) query = query.eq("auto_category", params.auto_category);
@@ -136,7 +158,12 @@ export async function queryPublicVehicles(
   if (params.max_price != null) query = query.lte("price", params.max_price);
   if (params.transmission) query = query.eq("transmission", params.transmission);
   if (params.fuel_type) query = query.eq("fuel_type", params.fuel_type);
-  if (params.condition) query = query.eq("vehicle_condition", params.condition);
+  if (params.usedConditionsOnly) {
+    query = query.in("vehicle_condition", [...USED_VEHICLE_CONDITIONS]);
+  } else if (params.condition) {
+    query = query.eq("vehicle_condition", params.condition);
+  }
+  if (params.body_type) query = query.ilike("body_type", params.body_type);
   if (params.min_mileage != null) query = query.gte("mileage", params.min_mileage);
   if (params.max_mileage != null) query = query.lte("mileage", params.max_mileage);
   if (params.q) {
@@ -144,13 +171,88 @@ export async function queryPublicVehicles(
       `title.ilike.%${params.q}%,description.ilike.%${params.q}%,make.ilike.%${params.q}%,model.ilike.%${params.q}%,city.ilike.%${params.q}%`,
     );
   }
+  return query;
+}
 
-  const { data, error } = await query;
-  if (error) {
-    console.error("[marketplace] queryPublicVehicles", error.message);
-    return [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyVehicleSort(query: any, sort: VehicleSortMode) {
+  switch (sort) {
+    case "price_asc":
+      return query.order("price", { ascending: true });
+    case "price_desc":
+      return query.order("price", { ascending: false });
+    case "mileage":
+      return query.order("mileage", { ascending: true, nullsFirst: false });
+    case "featured":
+    case "newest":
+    default:
+      return query
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
   }
-  return (data ?? []) as Property[];
+}
+
+const VEHICLE_SELECT = `
+  *,
+  agent:profiles!properties_agent_id_fkey (
+    id, full_name, phone, whatsapp, avatar_url,
+    verification_status, agent_type, role, account_type,
+    verified_badge, ranking_score, is_verified_agent,
+    company_name, public_slug, created_at, listing_limit
+  )
+`;
+
+function vehicleApprovedFilters(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: any
+) {
+  return appendDiscoverableVehicleFilters(query);
+}
+
+export async function queryPublicVehiclesPage(
+  client: SupabaseClient,
+  params: VehicleSearchParams & { page: number; pageSize: number }
+): Promise<PaginatedVehiclesResult> {
+  const pageSize = Math.min(Math.max(params.pageSize, 1), 48);
+  const page = Math.max(1, Math.floor(params.page) || 1);
+  const offset = vehiclePageOffset(page, pageSize);
+  const sort = params.sort ?? "newest";
+
+  let countQuery = vehicleApprovedFilters(
+    client.from("properties").select("id", { count: "exact", head: true })
+  );
+  countQuery = applyVehicleSearchFilters(countQuery, params);
+
+  let dataQuery = vehicleApprovedFilters(client.from("properties").select(VEHICLE_SELECT));
+  dataQuery = applyVehicleSearchFilters(dataQuery, params);
+  dataQuery = applyVehicleSort(dataQuery, sort);
+  dataQuery = dataQuery.range(offset, offset + pageSize - 1);
+
+  const [{ count, error: countError }, { data, error: dataError }] = await Promise.all([
+    countQuery,
+    dataQuery,
+  ]);
+
+  if (countError || dataError) {
+    console.error("[marketplace] queryPublicVehiclesPage", countError?.message ?? dataError?.message);
+    return { items: [], total: 0 };
+  }
+
+  return { items: (data ?? []) as Property[], total: count ?? 0 };
+}
+
+export async function queryPublicVehicles(
+  client: SupabaseClient,
+  params: VehicleSearchParams = {},
+): Promise<Property[]> {
+  const limit = Math.min(Math.max(params.limit ?? 24, 1), 48);
+  const { items } = await queryPublicVehiclesPage(client, {
+    ...params,
+    page: 1,
+    pageSize: limit,
+    sort: params.sort ?? "newest",
+  });
+  return items;
 }
 
 export async function getVehicleByIdOrSlug(

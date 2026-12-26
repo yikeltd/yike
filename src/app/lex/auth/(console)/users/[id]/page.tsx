@@ -7,6 +7,7 @@ import { PROFILES_SAFE_SELECT } from "@/lib/profile/safe-select";
 import { notFound } from "next/navigation";
 import { AdminUserDetail } from "@/components/admin/admin-user-detail";
 import type { Profile } from "@/types/database";
+import { getAdminSellerListingCapacitySnapshot } from "@/lib/monetization/admin-capacity";
 
 export default async function AdminUserDetailPage({
   params,
@@ -39,7 +40,7 @@ export default async function AdminUserDetailPage({
     profile.role === "agent_verified" ||
     profile.role === "agent";
 
-  const [stats, auditLogs, listingsResult] = await Promise.all([
+  const [stats, auditLogs, listingsResult, capacitySnapshot] = await Promise.all([
     fetchAdminProfileStats(supabase, id),
     fetchUserAuditLogs(supabase, id),
     isAgent
@@ -50,6 +51,9 @@ export default async function AdminUserDetailPage({
           .order("created_at", { ascending: false })
           .limit(12)
       : Promise.resolve({ data: [] }),
+    isAgent
+      ? getAdminSellerListingCapacitySnapshot(supabase, profile as Profile)
+      : Promise.resolve(null),
   ]);
 
   return (
@@ -63,6 +67,11 @@ export default async function AdminUserDetailPage({
       listings={listingsResult.data ?? []}
       canViewAccounts={canView}
       supportViewSession={supportViewSession}
+      marketplacePhase={capacitySnapshot?.marketplacePhase ?? null}
+      phaseFreeCap={capacitySnapshot?.phaseFreeCap ?? null}
+      effectiveListingLimit={capacitySnapshot?.effectiveListingLimit ?? null}
+      listingCapacityUnlimited={capacitySnapshot?.listingCapacityUnlimited ?? false}
+      starterInfo={capacitySnapshot?.starterInfo ?? null}
     />
   );
 }

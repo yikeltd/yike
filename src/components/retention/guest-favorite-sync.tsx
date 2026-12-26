@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { clearGuestFavorites, getGuestFavoriteIds } from "@/lib/guest-favorites";
+import { mergeGuestFavoritesApi } from "@/lib/favorites/client";
 
 /** Merge local guest saves into Supabase after login. */
 export function GuestFavoriteSync() {
@@ -22,14 +23,8 @@ export function GuestFavoriteSync() {
       const ids = getGuestFavoriteIds();
       if (ids.length === 0) return;
 
-      for (const property_id of ids) {
-        await supabase.from("favorites").upsert(
-          { user_id: user.id, property_id },
-          { onConflict: "user_id,property_id", ignoreDuplicates: true }
-        );
-      }
-
-      clearGuestFavorites();
+      const merged = await mergeGuestFavoritesApi(ids);
+      if (merged.ok) clearGuestFavorites();
     }
 
     void sync();

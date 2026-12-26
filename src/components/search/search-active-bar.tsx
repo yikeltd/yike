@@ -61,7 +61,7 @@ export function SearchActiveBar({
     return [{ key, text: label(value) }];
   });
 
-  if (sp.get("verified") === "1") pills.push({ key: "verified", text: "Verified" });
+  if (sp.get("verified") === "1") pills.push({ key: "verified", text: "Listing verified" });
   if (sp.get("featured") === "1") pills.push({ key: "featured", text: "Featured" });
   if (sp.get("nearby") === "1") pills.push({ key: "nearby", text: "Nearby" });
   if (sp.get("min") || sp.get("max")) {

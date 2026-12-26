@@ -74,8 +74,8 @@ function buildCategories(): CategoryItem[] {
     {
       id: "electronics",
       label: "Electronics",
-      description: "Phones & gadgets",
-      href: "#",
+      description: "Phones & gadgets — roadmap",
+      href: "/electronics",
       icon: Sparkles,
       tone: "soon",
       badge: "Soon",

@@ -87,7 +87,7 @@ export function VehicleSearchPanel({ defaultOpen = false }: { defaultOpen?: bool
   const chips = [
     {
       id: "verified",
-      label: "Verified",
+      label: "Listing verified",
       active: verified,
       onToggle: () => toggleFlag("verified"),
     },

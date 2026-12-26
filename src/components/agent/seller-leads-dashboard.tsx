@@ -22,6 +22,8 @@ export function SellerLeadsDashboard() {
   const [analytics, setAnalytics] = useState<ListingLeadAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const catalogLeadPrice = useCatalogPrice("lead_insights", "monthly");
   const leadInsightsPrice =
     catalogLeadPrice ??
@@ -32,6 +34,7 @@ export function SellerLeadsDashboard() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     const statusQuery = tab === "all" ? "" : `?status=${tab}`;
     const [listRes, analyticsRes] = await Promise.all([
       fetch(`/api/agent/listing-leads${statusQuery}`),
@@ -40,12 +43,18 @@ export function SellerLeadsDashboard() {
     const listData = (await listRes.json()) as {
       leads?: ListingLeadRow[];
       access?: LeadInsightsAccess;
+      error?: string;
     };
     const analyticsData = (await analyticsRes.json()) as {
       analytics?: ListingLeadAnalytics;
       access?: LeadInsightsAccess;
     };
     setLoading(false);
+    if (!listRes.ok) {
+      setLeads([]);
+      setLoadError(listData.error ?? "Could not load enquiries.");
+      return;
+    }
     setLeads(listData.leads ?? []);
     setAccess(listData.access ?? analyticsData.access ?? null);
     setAnalytics(analyticsData.analytics ?? null);
@@ -57,12 +66,18 @@ export function SellerLeadsDashboard() {
 
   async function updateStatus(leadId: string, status: ListingLeadStatus) {
     setBusyId(leadId);
-    await fetch("/api/agent/listing-leads", {
+    setUpdateError(null);
+    const res = await fetch("/api/agent/listing-leads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leadId, status }),
     });
     setBusyId(null);
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setUpdateError(data.error ?? "Could not update enquiry status.");
+      return;
+    }
     void load();
   }
 
@@ -133,9 +148,20 @@ export function SellerLeadsDashboard() {
         ) : null}
       </div>
 
+      {loadError ? (
+        <p className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
+          {loadError}
+        </p>
+      ) : null}
+      {updateError ? (
+        <p className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
+          {updateError}
+        </p>
+      ) : null}
+
       {loading ? (
         <p className="text-sm text-muted">Loading leads…</p>
-      ) : leads.length === 0 ? (
+      ) : leads.length === 0 && !loadError ? (
         <p className="text-sm text-muted">
           No leads yet. When renters tap WhatsApp, call, or save your listings, they appear here.
         </p>

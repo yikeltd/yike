@@ -45,8 +45,9 @@ function NavTab({
     <Link
       href={href}
       prefetch={true}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "pressable flex min-w-[56px] flex-col items-center gap-0.5 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wide transition-all duration-200",
+        "pressable flex min-h-11 min-w-[3.5rem] flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wide transition-all duration-200",
         active ? "text-gold" : "text-white/60 hover:text-white"
       )}
     >

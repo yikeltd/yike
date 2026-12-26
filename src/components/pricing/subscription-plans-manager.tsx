@@ -4,6 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Sparkles, ArrowRight } from "lucide-react";
 import { formatPrice, cn } from "@/lib/utils";
+import {
+  GROWTH_PHASE_FREE_LISTING_CAP,
+  MONETIZED_PHASE_FREE_LISTING_CAP,
+} from "@/lib/monetization/capacity";
 
 export function SubscriptionPlansManager() {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
@@ -14,9 +18,9 @@ export function SubscriptionPlansManager() {
       name: "Starter Merchant",
       priceMonthly: 0,
       priceAnnual: 0,
-      description: "For individual sellers listing up to 3 properties or vehicles.",
+      description: `For individual sellers — up to ${GROWTH_PHASE_FREE_LISTING_CAP} active listings during marketplace growth (${MONETIZED_PHASE_FREE_LISTING_CAP} after monetisation activates).`,
       features: [
-        "Up to 3 Active Listings",
+        `Up to ${GROWTH_PHASE_FREE_LISTING_CAP} Active Listings (growth phase)`,
         "Standard Search Placement",
         "Direct Buyer WhatsApp Forwarding",
         "Basic Trust Badge (NIN Verified)",

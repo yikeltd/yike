@@ -14,6 +14,10 @@ import { getProfileSocialStats } from "@/lib/social/stats";
 import { getActiveUserSubscription } from "@/lib/subscriptions/service";
 import { getPlanDisplayLabel } from "@/lib/subscriptions/constants";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
+import {
+  getMarketplaceMonetizationPolicy,
+  sellerHasActivePaidSubscription,
+} from "@/lib/monetization/phase-service";
 
 function subscriptionExpiresInDays(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -53,9 +57,23 @@ export default async function ProfilePage({
 
   const verified = isVerifiedAgentProfile(profile);
   const canList = canListProperties(profile);
-  const limit = getListingLimit(profile);
 
   const admin = tryCreateAdminClient();
+  const policy =
+    admin != null ? await getMarketplaceMonetizationPolicy(admin) : null;
+  const paidSub =
+    admin != null
+      ? await sellerHasActivePaidSubscription(admin, user.id)
+      : { active: false, planCode: null, planActiveListingLimit: null };
+  const limit =
+    policy != null
+      ? getListingLimit(profile, {
+          phase: policy.phase,
+          hasActivePaidSubscription: paidSub.active,
+          planActiveListingLimit: paidSub.planActiveListingLimit,
+          planCode: paidSub.planCode,
+        })
+      : null;
   const [
     { data: listings },
     { count: savedCount },
