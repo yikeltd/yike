@@ -14,7 +14,6 @@ import {
   Crown,
   Edit3,
   Eye,
-  Heart,
   HelpCircle,
   Home,
   Key,
@@ -172,81 +171,12 @@ export function SellerCommandCenter(props: Props) {
     profile.full_name?.trim() ||
     profile.username ||
     profile.company_name?.trim() ||
-    "Stanley Nwafor";
+    "Your account";
 
-  const trustScore = profile.trust_score ?? 100;
+  const hasTrustScore = profile.trust_score != null;
+  const trustScoreDisplay = hasTrustScore ? profile.trust_score : null;
   const listingsValue = sellerMetrics?.activeListings ?? activeCount;
   const viewsTotal = sellerMetrics?.totalViews ?? 0;
-
-  // 1. EXACT THREE RECENT CONVERSATIONS MATCHING REFERENCE DESIGN
-  const sampleConversations = [
-    {
-      id: "conv-1",
-      name: "Emeka Okafor",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&q=80&fit=crop",
-      badge: "Offer accepted",
-      badgeTone: "bg-emerald-100/90 text-emerald-800 border-emerald-200/70",
-      message: "Great! When can we schedule a viewing?",
-      time: "2m ago",
-      unread: 1,
-    },
-    {
-      id: "conv-2",
-      name: "Mary James",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&q=80&fit=crop",
-      badge: "Viewing request",
-      badgeTone: "bg-blue-100/90 text-blue-800 border-blue-200/70",
-      message: "I'd like to schedule a viewing for this property.",
-      time: "1h ago",
-      unread: 2,
-    },
-    {
-      id: "conv-3",
-      name: "Adams John",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&q=80&fit=crop",
-      badge: "New inquiry",
-      badgeTone: "bg-purple-100/90 text-purple-800 border-purple-200/70",
-      message: "Is this property still available?",
-      time: "3h ago",
-      unread: 3,
-    },
-  ];
-
-  // 2. RECENT ACTIVITY CARDS
-  const sampleActivities = [
-    {
-      id: "act-1",
-      title: "New lead",
-      subtitle: "Emeka Okafor viewed your listing",
-      time: "5m ago",
-      icon: Users,
-      tone: "bg-emerald-50 text-emerald-600 border border-emerald-200",
-    },
-    {
-      id: "act-2",
-      title: "New like",
-      subtitle: "Mary liked your listing",
-      time: "45m ago",
-      icon: Heart,
-      tone: "bg-pink-50 text-pink-600 border border-pink-200",
-    },
-    {
-      id: "act-3",
-      title: "Profile view",
-      subtitle: "Someone viewed your profile",
-      time: "2h ago",
-      icon: Eye,
-      tone: "bg-blue-50 text-blue-600 border border-blue-200",
-    },
-    {
-      id: "act-4",
-      title: "Listing created",
-      subtitle: "Created new listing",
-      time: "3h ago",
-      icon: Wallet,
-      tone: "bg-amber-50 text-amber-600 border border-amber-200",
-    },
-  ];
 
   return (
     <div className="flex min-h-screen bg-[#f7f9fc]">
@@ -255,7 +185,7 @@ export function SellerCommandCenter(props: Props) {
         <div className="space-y-6">
           <nav className="space-y-1 pt-2" aria-label="Main Navigation">
             <SidebarNavItem href="/agent" icon={LayoutDashboard} label="Dashboard" active />
-            <SidebarNavItem href="/conversations" icon={MessageSquare} label="Conversations" badge={3} />
+            <SidebarNavItem href="/agent/leads" icon={MessageSquare} label="Enquiries" />
             <SidebarNavItem href="/discover" icon={Sparkles} label="Discover" />
             <SidebarNavItem href="/agent/listings/choose" icon={PlusCircle} label="Sell" />
           </nav>
@@ -418,46 +348,39 @@ export function SellerCommandCenter(props: Props) {
             </p>
           )}
 
-          {/* 8. RECENT CONVERSATIONS — FLOATING WHITE CARD MATCHING REFERENCE DESIGN */}
+          {/* Written enquiries — real counts only; chat is not launched in MVP */}
           <section className="space-y-2">
-            <SectionHeader title="Recent Conversations" href="/conversations" />
+            <SectionHeader title="Written enquiries" href="/agent/leads" />
 
-            <div className="rounded-2xl border border-slate-100/90 bg-white p-3 sm:p-4 shadow-xs divide-y divide-slate-100">
-              {sampleConversations.map((conv) => (
-                <Link
-                  key={conv.id}
-                  href={`/conversations/${conv.id}`}
-                  prefetch
-                  className="pressable group flex items-center justify-between gap-3 py-3 first:pt-0.5 last:pb-0.5 transition-colors hover:bg-slate-50/70 rounded-xl px-1"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={conv.avatar}
-                      alt={conv.name}
-                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover border border-slate-200/60 shadow-2xs shrink-0"
-                    />
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-[#031B4E] truncate">{conv.name}</h3>
-                        <span className={cn("rounded-md border px-2 py-0.5 text-[10px] font-semibold shrink-0", conv.badgeTone)}>
-                          {conv.badge}
-                        </span>
-                      </div>
-                      <p className="text-xs font-normal text-slate-500 truncate">{conv.message}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                    <span className="text-xs font-medium text-slate-400">{conv.time}</span>
-                    {conv.unread > 0 && (
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E4B547] text-[10px] font-extrabold text-[#031B4E] shadow-2xs">
-                        {conv.unread}
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              ))}
+            <div className="rounded-2xl border border-slate-100/90 bg-white p-4 sm:p-5 shadow-xs">
+              {leadsCount > 0 ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-slate-600">
+                    You have <span className="font-bold text-navy">{leadsCount}</span> enquiries in the
+                    last 30 days from listing_leads.
+                  </p>
+                  <Link
+                    href="/agent/leads"
+                    prefetch
+                    className="pressable inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Open enquiry inbox
+                  </Link>
+                </div>
+              ) : (
+                <div className="text-center py-4 space-y-2">
+                  <MessageSquare className="mx-auto h-8 w-8 text-slate-300" />
+                  <p className="text-sm font-semibold text-navy">No enquiries yet</p>
+                  <p className="text-xs text-muted max-w-sm mx-auto">
+                    When buyers send written enquiries on your listings, they appear here. Yike does not
+                    show sample messages or fabricated buyer chats.
+                  </p>
+                  <Link href="/agent/listings" prefetch className="text-xs font-bold text-gold-dark hover:underline">
+                    Review your listings
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
 
@@ -601,42 +524,25 @@ export function SellerCommandCenter(props: Props) {
                     <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-50 text-amber-600">
                       <Shield className="h-2.5 w-2.5 text-gold" />
                     </span>
-                    <span>Trust Score</span>
+                    <span>Seller verification</span>
                   </div>
-                  <p className="text-lg font-black text-gold mt-0.5">{trustScore}</p>
-                  <p className="text-[9px] font-bold text-emerald-600">↑ 2 pts this week</p>
+                  {hasTrustScore ? (
+                    <>
+                      <p className="text-lg font-black text-gold mt-0.5">{trustScoreDisplay}</p>
+                      <p className="text-[9px] font-medium text-muted">Platform trust score</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-black text-navy mt-0.5">
+                        {verified ? "Verified" : "Basic"}
+                      </p>
+                      <p className="text-[9px] font-medium text-muted">
+                        Trust scores are not shown until calculated
+                      </p>
+                    </>
+                  )}
                 </Link>
               </div>
-            </div>
-          </section>
-
-          {/* 11. RECENT ACTIVITY — COMPRESSED 4 VISIBLE CARDS */}
-          <section className="space-y-1">
-            <SectionHeader title="Recent Activity" href="/seller/crm" />
-
-            <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-              {sampleActivities.map((act) => {
-                const Icon = act.icon;
-                return (
-                  <Link
-                    key={act.id}
-                    href="/seller/crm"
-                    prefetch
-                    className="pressable rounded-xl border border-navy/[0.06] bg-white p-2 shadow-xs hover:border-navy/15 block text-center flex flex-col justify-between min-h-[82px]"
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className={cn("flex h-5 w-5 items-center justify-center rounded-md shrink-0", act.tone)}>
-                        <Icon className="h-2.5 w-2.5" />
-                      </span>
-                      <span className="text-[8px] font-medium text-navy/40">{act.time}</span>
-                    </div>
-                    <div className="w-full text-left mt-1">
-                      <h3 className="text-[10px] font-bold text-navy truncate leading-tight">{act.title}</h3>
-                      <p className="text-[8px] font-medium text-navy/55 leading-tight line-clamp-2 mt-0.5">{act.subtitle}</p>
-                    </div>
-                  </Link>
-                );
-              })}
             </div>
           </section>
 

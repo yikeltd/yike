@@ -1,4 +1,5 @@
 import type { PropertySearchParams } from "@/lib/property-search";
+import type { PropertiesFilterBuilder } from "@/lib/supabase/properties-filter-builder";
 
 /** Mirrors {@link isListingDiscoverable} for Supabase/PostgREST filters. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,9 +31,11 @@ export function locationIntentNeedsRefinement(params: PropertySearchParams): boo
   return Boolean(params.state || params.city || params.area);
 }
 
-/** Public vehicle listings share discoverability rules on `properties`. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function appendDiscoverableElectronicsFilters(query: any, nowIso?: string) {
+/** Public electronics listings share discoverability rules on `properties`. */
+export function appendDiscoverableElectronicsFilters(
+  query: PropertiesFilterBuilder,
+  nowIso?: string
+): PropertiesFilterBuilder {
   const now = nowIso ?? new Date().toISOString();
   return query
     .eq("asset_type", "ELECTRONICS")
@@ -44,7 +47,10 @@ export function appendDiscoverableElectronicsFilters(query: any, nowIso?: string
     .or("availability_status.is.null,availability_status.eq.available");
 }
 
-export function appendDiscoverableVehicleFilters(query: any, nowIso?: string) {
+export function appendDiscoverableVehicleFilters(
+  query: PropertiesFilterBuilder,
+  nowIso?: string
+): PropertiesFilterBuilder {
   const now = nowIso ?? new Date().toISOString();
   return query
     .eq("asset_type", "VEHICLE")

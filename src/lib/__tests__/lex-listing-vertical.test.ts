@@ -16,4 +16,11 @@ describe("lex listing vertical filters", () => {
     assert.deepEqual(lexVerticalAssetFilter("property")?.or?.includes("PROPERTY"), true);
     assert.equal(lexVerticalAssetFilter("all"), null);
   });
+
+  it("isolates electronics from vehicle vertical filters", () => {
+    const vehicle = lexVerticalAssetFilter("vehicle");
+    const electronics = lexVerticalAssetFilter("electronics");
+    assert.notEqual(vehicle?.eq, electronics?.eq);
+    assert.equal(electronics?.eq, "ELECTRONICS");
+  });
 });

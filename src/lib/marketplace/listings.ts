@@ -3,6 +3,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PropertiesFilterBuilder } from "@/lib/supabase/properties-filter-builder";
 import {
   appendDiscoverableElectronicsFilters,
   appendDiscoverableVehicleFilters,
@@ -148,8 +149,10 @@ export function vehiclePageOffset(page: number, pageSize: number): number {
   return (safePage - 1) * safeSize;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyVehicleSearchFilters(query: any, params: VehicleSearchParams) {
+function applyVehicleSearchFilters(
+  query: PropertiesFilterBuilder,
+  params: VehicleSearchParams
+): PropertiesFilterBuilder {
   if (params.featured) query = query.eq("is_featured", true);
   query = applyVerifiedListingSqlFilter(query, params.verifiedOnly);
   if (params.state) query = query.ilike("state", `%${params.state}%`);
@@ -179,8 +182,10 @@ function applyVehicleSearchFilters(query: any, params: VehicleSearchParams) {
   return query;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyVehicleSort(query: any, sort: VehicleSortMode) {
+function applyVehicleSort(
+  query: PropertiesFilterBuilder,
+  sort: VehicleSortMode
+): PropertiesFilterBuilder {
   switch (sort) {
     case "price_asc":
       return query.order("price", { ascending: true });
@@ -207,12 +212,12 @@ const VEHICLE_SELECT = `
   )
 `;
 
-function vehicleApprovedFilters(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  query: any
-) {
+function vehicleApprovedFilters(query: PropertiesFilterBuilder): PropertiesFilterBuilder {
   return appendDiscoverableVehicleFilters(query);
 }
+
+type PropertiesCountResult = { count: number | null; error: { message: string } | null };
+type PropertiesDataResult = { data: Property[] | null; error: { message: string } | null };
 
 export async function queryPublicVehiclesPage(
   client: SupabaseClient,
@@ -224,18 +229,20 @@ export async function queryPublicVehiclesPage(
   const sort = params.sort ?? "newest";
 
   let countQuery = vehicleApprovedFilters(
-    client.from("properties").select("id", { count: "exact", head: true })
+    client.from("properties").select("id", { count: "exact", head: true }) as unknown as PropertiesFilterBuilder
   );
   countQuery = applyVehicleSearchFilters(countQuery, params);
 
-  let dataQuery = vehicleApprovedFilters(client.from("properties").select(VEHICLE_SELECT));
+  let dataQuery = vehicleApprovedFilters(
+    client.from("properties").select(VEHICLE_SELECT) as unknown as PropertiesFilterBuilder
+  );
   dataQuery = applyVehicleSearchFilters(dataQuery, params);
   dataQuery = applyVehicleSort(dataQuery, sort);
   dataQuery = dataQuery.range(offset, offset + pageSize - 1);
 
   const [{ count, error: countError }, { data, error: dataError }] = await Promise.all([
-    countQuery,
-    dataQuery,
+    countQuery as unknown as Promise<PropertiesCountResult>,
+    dataQuery as unknown as Promise<PropertiesDataResult>,
   ]);
 
   if (countError || dataError) {
@@ -348,11 +355,14 @@ export function buildElectronicsInsertPayload(
   };
 }
 
-function electronicsApprovedFilters(query: any) {
-  return appendDiscoverableElectronicsFilters(query);
+function electronicsApprovedFilters(query: PropertiesFilterBuilder): PropertiesFilterBuilder {
+  return appendDiscoverableElectronicsFilters(query) as PropertiesFilterBuilder;
 }
 
-function applyElectronicsSearchFilters(query: any, params: ElectronicsSearchParams) {
+function applyElectronicsSearchFilters(
+  query: PropertiesFilterBuilder,
+  params: ElectronicsSearchParams
+): PropertiesFilterBuilder {
   query = applyVerifiedListingSqlFilter(query, params.verifiedOnly);
   if (params.state) query = query.ilike("state", `%${params.state}%`);
   if (params.city) query = query.ilike("city", `%${params.city}%`);
@@ -370,9 +380,9 @@ function applyElectronicsSearchFilters(query: any, params: ElectronicsSearchPara
 }
 
 function applyElectronicsSort(
-  query: any,
-  sort: ElectronicsSearchParams["sort"] = "newest",
-) {
+  query: PropertiesFilterBuilder,
+  sort: ElectronicsSearchParams["sort"] = "newest"
+): PropertiesFilterBuilder {
   if (sort === "price_asc") return query.order("price", { ascending: true });
   if (sort === "price_desc") return query.order("price", { ascending: false });
   return query.order("created_at", { ascending: false });
@@ -387,18 +397,20 @@ export async function queryPublicElectronicsPage(
   const offset = vehiclePageOffset(page, pageSize);
 
   let countQuery = electronicsApprovedFilters(
-    client.from("properties").select("id", { count: "exact", head: true }),
+    client.from("properties").select("id", { count: "exact", head: true }) as unknown as PropertiesFilterBuilder
   );
   countQuery = applyElectronicsSearchFilters(countQuery, params);
 
-  let dataQuery = electronicsApprovedFilters(client.from("properties").select(VEHICLE_SELECT));
+  let dataQuery = electronicsApprovedFilters(
+    client.from("properties").select(VEHICLE_SELECT) as unknown as PropertiesFilterBuilder
+  );
   dataQuery = applyElectronicsSearchFilters(dataQuery, params);
   dataQuery = applyElectronicsSort(dataQuery, params.sort);
   dataQuery = dataQuery.range(offset, offset + pageSize - 1);
 
   const [{ count, error: countError }, { data, error: dataError }] = await Promise.all([
-    countQuery,
-    dataQuery,
+    countQuery as unknown as Promise<PropertiesCountResult>,
+    dataQuery as unknown as Promise<PropertiesDataResult>,
   ]);
 
   if (countError || dataError) {

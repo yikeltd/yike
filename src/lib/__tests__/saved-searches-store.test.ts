@@ -63,6 +63,27 @@ describe("saved search store", () => {
     assert.equal(items.length, 0);
   });
 
+  it("merges v0, v1 and preserves distinct canonical filters", () => {
+    memory.set(
+      "yike_saved_searches",
+      JSON.stringify([{ label: "Old", href: "/search?state=Lagos", savedAt: 1 }])
+    );
+    memory.set(
+      "yike_saved_searches_v1",
+      JSON.stringify([{ title: "V1", queryUrl: "/vehicles?make=Toyota", createdAt: "2026-01-02T00:00:00.000Z" }])
+    );
+    saveSavedSearch({ label: "New", href: "/electronics?q=laptop" });
+    const items = migrateSavedSearchesIfNeeded();
+    assert.equal(items.length, 3);
+    const hrefs = items.map((i) => i.href).sort();
+    assert.deepEqual(hrefs, ["/electronics?q=laptop", "/search?state=Lagos", "/vehicles?make=Toyota"]);
+  });
+
+  it("keeps non-array legacy payload without throwing", () => {
+    memory.set("yike_saved_searches", JSON.stringify({ broken: true }));
+    assert.equal(migrateSavedSearchesIfNeeded().length, 0);
+  });
+
   it("remove by href", () => {
     saveSavedSearch({ label: "X", href: "/electronics?q=phone" });
     removeSavedSearchByHref("/electronics?q=phone");

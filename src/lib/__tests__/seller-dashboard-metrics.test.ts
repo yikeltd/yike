@@ -25,7 +25,7 @@ describe("seller dashboard metrics", () => {
       now
     );
     assert.equal(metrics.totalViews, 15);
-    assert.equal(metrics.activeListings, 1);
+    assert.equal(metrics.activeListings, 2);
     assert.equal(metrics.pendingListings, 1);
     assert.equal(metrics.enquiriesLast30Days, 4);
     assert.equal(metrics.newListingsLast7Days, 1);
@@ -37,5 +37,44 @@ describe("seller dashboard metrics", () => {
     const m = computeSellerDashboardMetrics([], 0, now);
     assert.equal(m.totalViews, 0);
     assert.equal(m.listingDeltaLabel, null);
+  });
+
+  it("excludes expired approved from active count", () => {
+    const m = computeSellerDashboardMetrics(
+      [
+        {
+          status: "approved",
+          expires_at: "2025-01-01T00:00:00.000Z",
+          created_at: new Date(now - 20 * 86_400_000).toISOString(),
+          views_count: 3,
+        },
+        {
+          status: "approved",
+          expires_at: "2027-01-01T00:00:00.000Z",
+          created_at: new Date(now - 2 * 86_400_000).toISOString(),
+          views_count: 7,
+        },
+      ],
+      0,
+      now
+    );
+    assert.equal(m.activeListings, 1);
+    assert.equal(m.totalViews, 10);
+  });
+
+  it("counts enquiries independently of listing vertical mix", () => {
+    const m = computeSellerDashboardMetrics(
+      [
+        {
+          status: "approved",
+          expires_at: "2027-01-01T00:00:00.000Z",
+          created_at: new Date(now - 1 * 86_400_000).toISOString(),
+          views_count: 1,
+        },
+      ],
+      12,
+      now
+    );
+    assert.equal(m.enquiriesLast30Days, 12);
   });
 });

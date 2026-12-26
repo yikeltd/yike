@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
 import { parseAdminPage } from "@/lib/admin/pagination";
 import { canPermanentlyDeleteListing } from "@/lib/admin/listing-delete";
-import { propertyPath } from "@/lib/property-url";
+import { listingPath } from "@/lib/marketplace/listing-path";
 import type { Property, Profile } from "@/types/database";
 import Link from "next/link";
 import Image from "next/image";
@@ -184,7 +184,7 @@ export default async function AdminListingsPage({
               <tbody>
                 {listings.map((p) => {
                   const thumb = Array.isArray(p.media_urls) ? p.media_urls[0] : undefined;
-                  const pubPath = propertyPath(p);
+                  const pubPath = listingPath(p);
                   const sample = isSampleListing(p);
                   return (
                     <tr

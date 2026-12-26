@@ -402,6 +402,24 @@ See `docs/certification/STAGING_CERTIFICATION_REPORT.md` for passed/failed/skipp
 - `npx tsx --test src/lib/__tests__/listing-enquiries-validation.test.ts` — 2/2  
 - Staging / authenticated enquiry E2E — **not run** (no staging env)
 
+---
+
+## Batch 10 — 2025-12-26 — Enquiry hardening, saved search SSOT, seller metrics, Lex electronics
+
+### Implemented
+
+- Enquiry reads via `listBuyerMessageEnquiries` (explicit buyer scope); service-role fallback keeps `lead_user_id` filter.
+- Seller reply idempotency + `notificationDelivered` flag when insert fails after persist.
+- Saved search v2 store with legacy `yike_saved_searches` + `v1` migration; honest local-only alert copy.
+- Seller dashboard metrics from `views_count`, `listing_leads` 30d, publish windows (no fake %).
+- Lex listings queue: **Electronics** vertical filter (`ELECTRONICS` asset_type).
+
+### Tests (local)
+
+- Playwright `e2e/enquiry-lifecycle.spec.ts` — 5 passed (API contract; no signed-in DB journey).
+- Playwright `e2e/marketplace-public-journeys.spec.ts` — 4 passed (dev on :3000).
+- Unit: saved-searches-store, seller-dashboard-metrics, lex-listing-vertical, enquiry validation.
+
 ### Docs
 
 - `docs/product/ELECTRONICS_VERTICAL_AUDIT.md`
