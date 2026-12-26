@@ -13,6 +13,7 @@ import {
   photoChecklistStatus,
   resolvePhotoSchemaFromManifest,
   validateValues,
+  valuesToElectronicsPayload,
   valuesToPropertyPayload,
   valuesToVehiclePayload,
   type ListingCategoryId,
@@ -254,6 +255,9 @@ export function ListingEngine({
               sort_order: p.sort_order,
             })),
         });
+      } else if (adapter === "electronics") {
+        endpoint = "/api/agent/electronics/create";
+        body = valuesToElectronicsPayload(values, { listingId, mediaUrls });
       } else {
         setError("This category cannot be published yet.");
         setSaving(false);

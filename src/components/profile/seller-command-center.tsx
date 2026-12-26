@@ -506,7 +506,7 @@ export function SellerCommandCenter(props: Props) {
               </Link>
 
               <Link
-                href="/conversations"
+                href="/agent/leads"
                 prefetch
                 className="pressable group flex flex-col items-center justify-center gap-1 rounded-xl border border-navy/[0.06] bg-white p-2 text-center shadow-xs transition-all hover:border-navy/15 min-h-[82px]"
               >
@@ -557,15 +557,15 @@ export function SellerCommandCenter(props: Props) {
 
             <div className="rounded-2xl border border-navy/[0.06] bg-white p-2.5 shadow-xs">
               <div className="grid grid-cols-3 divide-x divide-navy/[0.06] text-center">
-                <Link href="/seller/crm" prefetch className="pressable px-1 py-0.5 block">
+                <Link href="/agent/leads" prefetch className="pressable px-1 py-0.5 block">
                   <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-navy/80">
                     <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                       <Users className="h-2.5 w-2.5" />
                     </span>
-                    <span>Active Leads</span>
+                    <span>Enquiries (30d)</span>
                   </div>
                   <p className="text-lg font-black text-navy mt-0.5">{leadsCount}</p>
-                  <p className="text-[9px] font-bold text-emerald-600">↑ 0% vs last 7 days</p>
+                  <p className="text-[9px] font-medium text-muted">From listing_leads</p>
                 </Link>
 
                 <Link href="/agent/listings" prefetch className="pressable px-1 py-0.5 block">

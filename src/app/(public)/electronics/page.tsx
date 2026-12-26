@@ -1,18 +1,26 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isLaunchFeatureVisible } from "@/lib/launch-mode";
+import { queryPublicElectronicsPage } from "@/lib/marketplace/listings";
+import { PropertyCard } from "@/components/property/property-card";
+import { BROWSE_GRID_CLASS } from "@/lib/marketplace/browse-grid";
 import { MARKETPLACE_VERTICALS } from "@/lib/marketplace/verticals";
 import { cn } from "@/lib/utils";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { DiscoveryEmptyPanel } from "@/components/marketplace/experience";
 
 const vertical = MARKETPLACE_VERTICALS.find((v) => v.id === "electronics");
 
 export const metadata: Metadata = {
-  title: "Electronics — Coming soon | Yike",
-  description:
-    "Electronics on Yike are in development. Browse property and vehicles today — no listings or seller claims are shown until launch.",
-  robots: { index: true, follow: true },
+  title: "Electronics",
+  description: `Phones, laptops and gadgets for sale across Nigeria on ${SITE_NAME}.`,
+  alternates: { canonical: `${SITE_URL}/electronics` },
 };
 
-export default function ElectronicsVerticalPage() {
+function RoadmapPage() {
   return (
     <main className="mx-auto max-w-lg px-4 py-12 text-center">
       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-dark">
@@ -22,8 +30,9 @@ export default function ElectronicsVerticalPage() {
         {vertical?.label ?? "Electronics"}
       </h1>
       <p className="mt-3 text-sm text-muted leading-relaxed">
-        Phones, computers, appliances and gadgets are on our roadmap. We are not listing
-        electronics inventory yet — this avoids empty search results or misleading seller badges.
+        Electronics publishing and search are ready in code but stay hidden until{" "}
+        <code className="text-xs">ENABLE_ELECTRONICS_MARKETPLACE=true</code> is set in the
+        deployment environment. Until then we do not show empty catalogues.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link
@@ -45,13 +54,73 @@ export default function ElectronicsVerticalPage() {
           Browse vehicles
         </Link>
       </div>
-      <p className="mt-8 text-xs text-muted">
-        Sell today:{" "}
-        <Link href="/agent/listings/choose" className="font-semibold text-navy underline">
-          property or vehicle listings
-        </Link>
-        .
+    </main>
+  );
+}
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function first(v: string | string[] | undefined): string | undefined {
+  if (Array.isArray(v)) return v[0];
+  return v;
+}
+
+async function ElectronicsResults({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const page = Math.max(1, Number(first(sp.page) || "1") || 1);
+  const q = first(sp.q);
+  const supabase = await createClient();
+  if (!supabase) {
+    return <p className="px-3 text-sm text-muted">Search is temporarily unavailable.</p>;
+  }
+
+  const { items, total } = await queryPublicElectronicsPage(supabase, {
+    q,
+    page,
+    pageSize: 24,
+    sort: "newest",
+  });
+
+  if (items.length === 0) {
+    return <DiscoveryEmptyPanel title="No electronics listings yet" subtitle="Check back soon." />;
+  }
+
+  return (
+    <div className={BROWSE_GRID_CLASS}>
+      {items.map((p) => (
+        <PropertyCard key={p.id} property={p} layout="desktop" />
+      ))}
+      <p className="col-span-full pt-4 text-center text-xs text-muted">
+        Showing {items.length} of {total} listings
       </p>
+    </div>
+  );
+}
+
+export default async function ElectronicsVerticalPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  if (!isLaunchFeatureVisible("electronics_marketplace")) {
+    return <RoadmapPage />;
+  }
+
+  return (
+    <main className="pb-12">
+      <div className="border-b border-border bg-white px-3 py-6">
+        <h1 className="text-2xl font-bold text-navy">Electronics</h1>
+        <p className="mt-1 text-sm text-muted">Phones, laptops, TVs, gaming and appliances.</p>
+        <Link
+          href="/agent/listings/electronics"
+          className="mt-3 inline-block text-sm font-semibold text-gold-dark underline"
+        >
+          Sell electronics
+        </Link>
+      </div>
+      <Suspense fallback={<p className="p-4 text-sm text-muted">Loading…</p>}>
+        <ElectronicsResults searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

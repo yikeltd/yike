@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Home, Car } from "lucide-react";
 import { isLaunchFeatureVisible } from "@/lib/launch-mode";
+import { Sparkles } from "lucide-react";
 
 export function ListingCategoryChooser() {
   const vehiclesOn = isLaunchFeatureVisible("vehicle_marketplace");
+  const electronicsOn = isLaunchFeatureVisible("electronics_marketplace");
 
   return (
     <div className="mx-auto max-w-lg px-4 py-10">
@@ -48,6 +50,23 @@ export function ListingCategoryChooser() {
             Vehicle listings are temporarily unavailable. Check back soon or list property today.
           </p>
         )}
+
+        {electronicsOn ? (
+          <Link
+            href="/agent/listings/electronics"
+            className="pressable flex items-start gap-4 rounded-2xl border border-navy/10 bg-white p-5 shadow-sm hover:border-gold/40"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy/5 text-navy">
+              <Sparkles className="h-6 w-6" aria-hidden />
+            </span>
+            <span>
+              <span className="block font-bold text-navy">Electronics</span>
+              <span className="mt-1 block text-sm text-muted">
+                Phones, laptops, TVs, gaming gear and appliances.
+              </span>
+            </span>
+          </Link>
+        ) : null}
       </div>
     </div>
   );

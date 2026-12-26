@@ -45,6 +45,8 @@ export type TrackLeadResult = {
   callAllowed?: boolean;
   routeType?: "direct_call" | "whatsapp_fallback";
   yikeReference?: string;
+  /** False when we opened a handoff without a persisted `leads` row. */
+  leadPersisted?: boolean;
 };
 
 export function openWhatsAppLead(result: TrackLeadResult): void {
@@ -156,6 +158,7 @@ export async function trackLeadAndRedirect(
 
   return {
     ok: true,
+    leadPersisted,
     redirectUrl: data.redirectUrl as string | undefined,
     handoffUrl: data.handoffUrl as string | undefined,
     listingNotice: (data.listingNotice as string | null | undefined) ?? null,

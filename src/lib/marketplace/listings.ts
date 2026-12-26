@@ -3,7 +3,12 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { appendDiscoverableVehicleFilters } from "@/lib/properties/public-discovery-query";
+import {
+  appendDiscoverableElectronicsFilters,
+  appendDiscoverableVehicleFilters,
+} from "@/lib/properties/public-discovery-query";
+import type { ElectronicsCategoryId } from "@/lib/marketplace/electronics-specs";
+import { ELECTRONICS_CATEGORIES } from "@/lib/marketplace/electronics-specs";
 import { applyVerifiedListingSqlFilter } from "@/lib/hub-filters";
 import type { AssetType, Property, PropertyStatus } from "@/types/database";
 import type { MarketplaceListingRow } from "@/lib/search/types";
@@ -274,6 +279,196 @@ export async function getVehicleByIdOrSlug(
     .eq("slug", idOrSlug)
     .maybeSingle();
   return (bySlug.data as Property | null) ?? null;
+}
+
+export type ElectronicsListingInput = {
+  title: string;
+  description: string;
+  price: number;
+  state: string;
+  city: string;
+  area?: string;
+  product_category: ElectronicsCategoryId;
+  brand: string;
+  model: string;
+  item_condition: string;
+  warranty?: string | null;
+  media_urls?: string[];
+};
+
+export type ElectronicsSearchParams = {
+  q?: string;
+  state?: string;
+  city?: string;
+  product_category?: string;
+  brand?: string;
+  condition?: string;
+  min_price?: number;
+  max_price?: number;
+  limit?: number;
+  offset?: number;
+  sort?: "newest" | "price_asc" | "price_desc";
+  verifiedOnly?: boolean;
+};
+
+export function buildElectronicsInsertPayload(
+  sellerId: string,
+  input: ElectronicsListingInput,
+  status: PropertyStatus = "pending",
+): Record<string, unknown> {
+  const attributes = {
+    vertical: "electronics",
+    product_category: input.product_category,
+    brand: input.brand.trim(),
+    model: input.model.trim(),
+    warranty: input.warranty ?? "none",
+  };
+
+  return {
+    agent_id: sellerId,
+    asset_type: "ELECTRONICS",
+    title: input.title.trim(),
+    description: input.description.trim(),
+    price: input.price,
+    listing_type: "sale",
+    property_type: input.product_category,
+    bedrooms: 0,
+    bathrooms: 0,
+    toilets: 0,
+    payment_period: "total",
+    state: input.state.trim(),
+    city: input.city.trim(),
+    area: (input.area ?? input.city).trim(),
+    media_urls: input.media_urls ?? [],
+    status,
+    condition: input.item_condition,
+    make: input.brand.trim(),
+    model: input.model.trim(),
+    attributes,
+  };
+}
+
+function electronicsApprovedFilters(query: any) {
+  return appendDiscoverableElectronicsFilters(query);
+}
+
+function applyElectronicsSearchFilters(query: any, params: ElectronicsSearchParams) {
+  query = applyVerifiedListingSqlFilter(query, params.verifiedOnly);
+  if (params.state) query = query.ilike("state", `%${params.state}%`);
+  if (params.city) query = query.ilike("city", `%${params.city}%`);
+  if (params.product_category) query = query.eq("property_type", params.product_category);
+  if (params.brand) query = query.ilike("make", `%${params.brand}%`);
+  if (params.condition) query = query.eq("condition", params.condition);
+  if (params.min_price != null) query = query.gte("price", params.min_price);
+  if (params.max_price != null) query = query.lte("price", params.max_price);
+  if (params.q) {
+    query = query.or(
+      `title.ilike.%${params.q}%,description.ilike.%${params.q}%,make.ilike.%${params.q}%,model.ilike.%${params.q}%`,
+    );
+  }
+  return query;
+}
+
+function applyElectronicsSort(
+  query: any,
+  sort: ElectronicsSearchParams["sort"] = "newest",
+) {
+  if (sort === "price_asc") return query.order("price", { ascending: true });
+  if (sort === "price_desc") return query.order("price", { ascending: false });
+  return query.order("created_at", { ascending: false });
+}
+
+export async function queryPublicElectronicsPage(
+  client: SupabaseClient,
+  params: ElectronicsSearchParams & { page: number; pageSize: number },
+): Promise<PaginatedVehiclesResult> {
+  const pageSize = Math.min(Math.max(params.pageSize, 1), 48);
+  const page = Math.max(1, Math.floor(params.page) || 1);
+  const offset = vehiclePageOffset(page, pageSize);
+
+  let countQuery = electronicsApprovedFilters(
+    client.from("properties").select("id", { count: "exact", head: true }),
+  );
+  countQuery = applyElectronicsSearchFilters(countQuery, params);
+
+  let dataQuery = electronicsApprovedFilters(client.from("properties").select(VEHICLE_SELECT));
+  dataQuery = applyElectronicsSearchFilters(dataQuery, params);
+  dataQuery = applyElectronicsSort(dataQuery, params.sort);
+  dataQuery = dataQuery.range(offset, offset + pageSize - 1);
+
+  const [{ count, error: countError }, { data, error: dataError }] = await Promise.all([
+    countQuery,
+    dataQuery,
+  ]);
+
+  if (countError || dataError) {
+    console.error(
+      "[marketplace] queryPublicElectronicsPage",
+      countError?.message ?? dataError?.message,
+    );
+    return { items: [], total: 0 };
+  }
+
+  return { items: (data ?? []) as Property[], total: count ?? 0 };
+}
+
+export async function getElectronicsByIdOrSlug(
+  client: SupabaseClient,
+  idOrSlug: string,
+): Promise<Property | null> {
+  const byId = await client
+    .from("properties")
+    .select(VEHICLE_SELECT)
+    .eq("asset_type", "ELECTRONICS")
+    .eq("id", idOrSlug)
+    .maybeSingle();
+  if (byId.data) return byId.data as Property;
+
+  const bySlug = await client
+    .from("properties")
+    .select(VEHICLE_SELECT)
+    .eq("asset_type", "ELECTRONICS")
+    .eq("slug", idOrSlug)
+    .maybeSingle();
+  return (bySlug.data as Property | null) ?? null;
+}
+
+export function parseElectronicsCreateBody(
+  body: Record<string, unknown>,
+): ElectronicsListingInput | null {
+  const product_category = String(body.product_category ?? "").trim() as ElectronicsCategoryId;
+  if (!ELECTRONICS_CATEGORIES.some((c) => c.id === product_category)) return null;
+  const title = String(body.title ?? "").trim();
+  const description = String(body.description ?? "").trim();
+  const brand = String(body.brand ?? "").trim();
+  const model = String(body.model ?? "").trim();
+  const item_condition = String(body.item_condition ?? "").trim();
+  const price = Number(body.price);
+  const state = String(body.state ?? "").trim();
+  const city = String(body.city ?? "").trim();
+  if (!title || !description || !brand || !model || !item_condition || !state || !city) {
+    return null;
+  }
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const media = Array.isArray(body.media_urls)
+    ? body.media_urls.map(String).filter(Boolean)
+    : [];
+  if (media.length < 2) return null;
+
+  return {
+    title,
+    description,
+    price,
+    state,
+    city,
+    area: body.area != null ? String(body.area) : city,
+    product_category,
+    brand,
+    model,
+    item_condition,
+    warranty: body.warranty != null ? String(body.warranty) : null,
+    media_urls: media,
+  };
 }
 
 export function buildVehicleInsertPayload(

@@ -94,9 +94,9 @@ export default async function ProfilePage({
         .eq("user_id", user.id),
       canList
         ? supabase
-            .from("leads")
+            .from("listing_leads")
             .select("id", { count: "exact", head: true })
-            .eq("agent_id", user.id)
+            .eq("seller_id", user.id)
             .gte("created_at", offsetDaysIso(-30))
         : Promise.resolve({ count: 0 }),
       supabase

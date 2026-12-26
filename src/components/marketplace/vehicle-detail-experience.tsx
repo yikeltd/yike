@@ -43,6 +43,7 @@ import { VehicleGalleryModal } from "./vehicle-gallery-modal";
 import { BookVehicleInspectionModal } from "./book-vehicle-inspection-modal";
 import { PropertyCard } from "@/components/property/property-card";
 import { openWhatsAppLead, trackLeadAndRedirect } from "@/lib/leads/client";
+import { ListingMessageEnquiry } from "@/components/marketplace/listing-message-enquiry";
 import { useAuth } from "@/components/auth/auth-provider";
 
 function formatNaira(n: number) {
@@ -202,6 +203,11 @@ export function VehicleDetailExperience({
     });
     setChatLoading(false);
     if (result.ok && result.redirectUrl) {
+      if (result.leadPersisted === false) {
+        window.alert(
+          "WhatsApp will open, but we could not record this enquiry on Yike. Try again or send a written enquiry below."
+        );
+      }
       openWhatsAppLead(result);
     }
   }
@@ -703,6 +709,16 @@ export function VehicleDetailExperience({
                 </div>
               </div>
             </div>
+            {agent?.id ? (
+              <ListingMessageEnquiry
+                listingId={vehicle.id}
+                agentId={agent.id}
+                sourcePage={
+                  vehicle.slug ? `/vehicles/${vehicle.slug}` : `/vehicles/${vehicle.id}`
+                }
+                placement="detail_sidebar"
+              />
+            ) : null}
           </div>
 
         </div>

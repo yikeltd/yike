@@ -32,6 +32,18 @@ export function locationIntentNeedsRefinement(params: PropertySearchParams): boo
 
 /** Public vehicle listings share discoverability rules on `properties`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function appendDiscoverableElectronicsFilters(query: any, nowIso?: string) {
+  const now = nowIso ?? new Date().toISOString();
+  return query
+    .eq("asset_type", "ELECTRONICS")
+    .eq("status", "approved")
+    .gt("expires_at", now)
+    .or(
+      "moderation_state.is.null,moderation_state.neq.under_investigation,moderation_state.neq.rejected"
+    )
+    .or("availability_status.is.null,availability_status.eq.available");
+}
+
 export function appendDiscoverableVehicleFilters(query: any, nowIso?: string) {
   const now = nowIso ?? new Date().toISOString();
   return query
