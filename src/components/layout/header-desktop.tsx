@@ -44,7 +44,7 @@ export function HeaderDesktop({ className }: { className?: string }) {
               size="large"
               tone="hero"
               placement="header_desktop"
-              placeholder="Search vehicles & properties…"
+              placeholder="Search vehicles, property & electronics…"
             />
           </Suspense>
         </div>

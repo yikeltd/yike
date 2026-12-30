@@ -153,6 +153,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/home", destination: "/", permanent: true },
+      { source: "/gadgets", destination: "/electronics", permanent: true },
+      { source: "/gadgets/:path*", destination: "/electronics/:path*", permanent: true },
       { source: "/swipe-homes", destination: "/discover", permanent: true },
       { source: "/swipe", destination: "/discover", permanent: true },
       { source: "/browse", destination: "/discover", permanent: true },

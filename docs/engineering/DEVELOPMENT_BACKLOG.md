@@ -12,7 +12,7 @@ Two tracks — do not confuse “done locally” with “certified on staging”
 | P0 | Lead `leadPersisted` — no false “delivered” | Done |
 | P0 | Seller enquiry dashboard error states | Done (this batch) |
 | P1 | Listing-leads API `tryCreateAdminClient` | Done (this batch) |
-| P1 | Electronics vertical (gated MVP) | Done batch 9 — enable `ENABLE_ELECTRONICS_MARKETPLACE` |
+| P1 | Electronics vertical visibility + nav | Done master alignment — local default on; prod `ENABLE_ELECTRONICS_MARKETPLACE=true` |
 | P1 | Written enquiry lifecycle (buyer + seller + notifications) | Done batch 9 |
 | P1 | Staging certification scripts | Done — run when env exists |
 | P2 | Lex UI audit (KPI density, permissions copy) | Queued |

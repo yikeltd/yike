@@ -80,7 +80,7 @@ export function HeaderMobile({
               size="default"
               tone="hero"
               placement="header_mobile"
-              placeholder="Search vehicles & properties…"
+              placeholder="Search vehicles, property & electronics…"
             />
           </Suspense>
         </div>

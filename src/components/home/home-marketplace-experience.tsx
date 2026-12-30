@@ -303,7 +303,7 @@ export function HomeMarketplaceExperience({
               href="/search"
               className="flex flex-1 items-center px-2 text-xs font-medium text-navy/60 truncate"
             >
-              <span>Search vehicles & properties</span>
+              <span>Search vehicles, property & electronics</span>
             </Link>
             <div className="flex items-center shrink-0">
               <MarketplaceLocationIndicator

@@ -76,6 +76,14 @@ export function isLaunchFeatureVisible(feature: LaunchFeature): boolean {
     return !envFlag("ENABLE_VEHICLE_MARKETPLACE_EMERGENCY_OFF", false);
   }
 
+  // Electronics: ON in local/non-production by default; production requires explicit opt-in.
+  if (feature === "electronics_marketplace") {
+    const raw = process.env.ENABLE_ELECTRONICS_MARKETPLACE?.trim().toLowerCase();
+    if (raw === "false" || raw === "0" || raw === "no") return false;
+    if (raw === "true" || raw === "1" || raw === "yes") return true;
+    return !isProductionEnv();
+  }
+
   if (envName && envFlag(envName, false)) return true;
   if (!isLaunchModeStrict()) {
     return false;
@@ -85,6 +93,7 @@ export function isLaunchFeatureVisible(feature: LaunchFeature): boolean {
 
 export const LAUNCH_DEFERRED_FEATURES: LaunchFeature[] = [
   "vehicle_marketplace",
+  "electronics_marketplace",
   "industrial_marketplace",
   "hospitality_listings",
   "business_listings",

@@ -1,6 +1,6 @@
 # Yike — Implementation Log
 
-Commits on `main` are **local only** unless a founder explicitly pushes. No deploy, no prod migrations.
+Commits on `main` push to GitHub when the founder authorizes publication. No deploy or prod migrations from agent batches unless explicitly requested.
 
 ---
 
@@ -484,3 +484,19 @@ See `docs/certification/STAGING_CERTIFICATION_REPORT.md` for passed/failed/skipp
 - lint 0 errors, typecheck, build — pass.
 - Mocked enquiry/security: 9 pass.
 - Playwright: 12 pass, 2 skip (no listings in empty search), enquiry 5 pass.
+
+---
+
+## Master alignment — 2025-12-30 — Electronics visibility, handover, GitHub publication
+
+### Implemented
+
+- Electronics launch-mode: visible in local/non-production by default; production requires `ENABLE_ELECTRONICS_MARKETPLACE=true`.
+- Homepage category rail, footer, sitemap, header copy, `/gadgets` → `/electronics` redirect.
+- Vertical registry: electronics `launching`, `getBrowsableVerticals()`, create href `/agent/listings/electronics`.
+- Docs: `docs/DEVELOPER_HANDOVER.md`, `docs/engineering/MIGRATION_REGISTER.md`, `docs/audits/PRODUCT_GAP_MATRIX.md`.
+- README + `.env.example` electronics flags; launch-mode unit tests.
+
+### Verification
+
+See final acceptance report in agent handover (lint/typecheck/build/unit/playwright).

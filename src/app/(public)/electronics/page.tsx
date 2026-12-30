@@ -30,9 +30,10 @@ function RoadmapPage() {
         {vertical?.label ?? "Electronics"}
       </h1>
       <p className="mt-3 text-sm text-muted leading-relaxed">
-        Electronics publishing and search are ready in code but stay hidden until{" "}
-        <code className="text-xs">ENABLE_ELECTRONICS_MARKETPLACE=true</code> is set in the
-        deployment environment. Until then we do not show empty catalogues.
+        Electronics is available in local and non-production environments by default. In production,
+        set <code className="text-xs">ENABLE_ELECTRONICS_MARKETPLACE=true</code> when launch is
+        approved, or <code className="text-xs">ENABLE_ELECTRONICS_MARKETPLACE=false</code> to hide
+        it anywhere. We do not show fabricated inventory when the catalogue is empty.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link

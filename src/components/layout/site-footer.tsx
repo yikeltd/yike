@@ -12,6 +12,11 @@ const exploreBase = [
   { href: "/buy", label: "Buy Property" },
   { href: "/rent", label: "Rent Property" },
   { href: "/vehicles", label: "Vehicles", vehiclesOnly: true as const },
+  {
+    href: "/electronics",
+    label: "Electronics",
+    electronicsOnly: true as const,
+  },
   { href: "/land", label: "Land" },
   { href: "/post-property", label: "Sell on Yike" },
 ] as const;
@@ -60,9 +65,12 @@ function FooterNavColumn({
 export function SiteFooter() {
   const year = new Date().getFullYear();
   const vehiclesOn = isLaunchFeatureVisible("vehicle_marketplace");
-  const explore = exploreBase.filter(
-    (link) => !("vehiclesOnly" in link && link.vehiclesOnly && !vehiclesOn)
-  );
+  const electronicsOn = isLaunchFeatureVisible("electronics_marketplace");
+  const explore = exploreBase.filter((link) => {
+    if ("vehiclesOnly" in link && link.vehiclesOnly && !vehiclesOn) return false;
+    if ("electronicsOnly" in link && link.electronicsOnly && !electronicsOn) return false;
+    return true;
+  });
 
   return (
     <footer className="text-[#f0f4fa]">
