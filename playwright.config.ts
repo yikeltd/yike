@@ -9,13 +9,13 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   timeout: 30_000,
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3001",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
   },
   webServer: process.env.PLAYWRIGHT_SKIP_SERVER
     ? undefined
     : {
-        command: "npm run start -- -p 3001",
-        port: 3001,
+        command: "npm run dev",
+        port: 3000,
         reuseExistingServer: !process.env.CI,
         env: {
           ...process.env,
