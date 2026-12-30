@@ -12,6 +12,12 @@ import { isTrustVerified } from "@/lib/hub-filters";
 import { listingPath } from "@/lib/marketplace/listing-path";
 import { ListingSaveButton } from "@/components/marketplace/listing-save-button";
 import { HeaderDesktop } from "@/components/layout/header-desktop";
+import {
+  HomeHeroElectronicsPanel,
+  HomeHeroVerticalSelector,
+  type HomeHeroVertical,
+} from "@/components/home/home-hero-vertical-selector";
+import { isLaunchFeatureVisible } from "@/lib/launch-mode";
 
 type Props = {
   featuredItems: Property[];
@@ -34,7 +40,8 @@ export function HomeDesktopView({
   nationwideItems,
 }: Props) {
   const router = useRouter();
-  const [category, setCategory] = useState<"vehicle" | "property">("vehicle");
+  const electronicsLive = isLaunchFeatureVisible("electronics_marketplace");
+  const [category, setCategory] = useState<HomeHeroVertical>("vehicle");
   const [selectedChip, setSelectedChip] = useState("All");
 
   // Filters State
@@ -43,9 +50,15 @@ export function HomeDesktopView({
   const [make, setMake] = useState("");
   const [budget, setBudget] = useState("");
 
-  const chips = category === "vehicle" ? VEHICLE_CHIPS : PROPERTY_CHIPS;
+  const chips =
+    category === "vehicle"
+      ? VEHICLE_CHIPS
+      : category === "property"
+        ? PROPERTY_CHIPS
+        : [];
 
   function handleSearch() {
+    if (category === "electronics") return;
     const params = new URLSearchParams();
     if (category === "vehicle") {
       if (make) params.set("make", make);
@@ -158,41 +171,18 @@ export function HomeDesktopView({
 
             {/* Inner Dark Floating Overlay Card */}
             <div className="absolute inset-x-8 bottom-8 z-10 space-y-4">
-              {/* Category Segmented Switch: VEHICLES vs PROPERTIES */}
-              <div className="inline-flex rounded-full border border-white/20 bg-[#031B4E]/90 p-1 backdrop-blur-md shadow-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory("vehicle");
-                    setSelectedChip("All");
-                  }}
-                  className={cn(
-                    "px-8 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all",
-                    category === "vehicle"
-                      ? "bg-gold text-navy shadow-md"
-                      : "text-white hover:text-gold"
-                  )}
-                >
-                  VEHICLES
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory("property");
-                    setSelectedChip("All");
-                  }}
-                  className={cn(
-                    "px-8 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all",
-                    category === "property"
-                      ? "bg-gold text-navy shadow-md"
-                      : "text-white hover:text-gold"
-                  )}
-                >
-                  PROPERTIES
-                </button>
-              </div>
+              <HomeHeroVerticalSelector
+                variant="desktop"
+                value={category}
+                onChange={(next) => {
+                  setCategory(next);
+                  if (next !== "electronics") setSelectedChip("All");
+                }}
+              />
 
-              {/* Filter Panel Card */}
+              {category === "electronics" ? (
+                <HomeHeroElectronicsPanel live={electronicsLive} />
+              ) : (
               <div className="rounded-3xl border border-white/20 bg-[#031B4E]/90 p-4 backdrop-blur-md shadow-2xl space-y-3">
 
 
@@ -268,6 +258,7 @@ export function HomeDesktopView({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>

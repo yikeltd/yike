@@ -4,12 +4,11 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import {
-  Car,
-  ChevronRight,
-  Home as HomeIcon,
-  MapPin,
-} from "lucide-react";
+  HomeHeroVerticalSelector,
+  type HomeHeroVertical,
+} from "@/components/home/home-hero-vertical-selector";
 import { HomeAdSlot } from "@/components/ads/home-ad-slot";
 import { PropertyGrid } from "@/components/property/property-grid";
 import { VehicleCard } from "@/components/marketplace/vehicle-card";
@@ -147,10 +146,15 @@ export function HomeMarketplaceExperience({
   const [category, setCategory] = useState<HomeMarketplaceCategory>(() =>
     vehiclesOn ? initialCategory : "property",
   );
+  const [heroVertical, setHeroVertical] = useState<HomeHeroVertical>(() =>
+    vehiclesOn && initialCategory === "vehicle" ? "vehicle" : "property",
+  );
 
   useEffect(() => {
     const fromUrl = parseHomeCategory(searchParams.get("category"));
-    setCategory(vehiclesOn ? fromUrl : "property");
+    const next = vehiclesOn ? fromUrl : "property";
+    setCategory(next);
+    setHeroVertical(next);
   }, [searchParams, vehiclesOn]);
 
   const syncCategory = useCallback(
@@ -318,70 +322,15 @@ export function HomeMarketplaceExperience({
 
       <div className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 lg:px-6 lg:pt-4 xl:px-8 space-y-4">
         
-        {/* 2. CATEGORY HERO (VEHICLES VS PROPERTIES CARDS) */}
-        <section className="grid grid-cols-2 gap-2.5">
-          {/* Vehicles Hero Card */}
-          <button
-            type="button"
-            onClick={() => syncCategory("vehicle")}
-            className={cn(
-              "pressable relative overflow-hidden rounded-3xl p-3.5 text-left shadow-md transition-all h-32 flex flex-col justify-between border",
-              isVehicle ? "border-gold ring-2 ring-gold/40" : "border-navy/10"
-            )}
-          >
-            <Image
-              src="https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=600&q=80&fit=crop"
-              alt="Vehicles"
-              fill
-              className="object-cover brightness-[0.55]"
-            />
-            <div className="relative z-10 flex items-start justify-between w-full">
-              <div className="space-y-0.5">
-                <h2 className="text-base font-black text-white leading-tight">Vehicles</h2>
-                <p className="text-[10px] font-bold text-white/80">Cars • SUVs • Trucks</p>
-              </div>
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gold/90 text-navy shadow-sm">
-                <Car className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="relative z-10 flex items-center">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold text-navy shadow-md">
-                <ChevronRight className="h-3.5 w-3.5 stroke-[3]" />
-              </span>
-            </div>
-          </button>
-
-          {/* Properties Hero Card */}
-          <button
-            type="button"
-            onClick={() => syncCategory("property")}
-            className={cn(
-              "pressable relative overflow-hidden rounded-3xl p-3.5 text-left shadow-md transition-all h-32 flex flex-col justify-between border",
-              !isVehicle ? "border-gold ring-2 ring-gold/40" : "border-navy/10"
-            )}
-          >
-            <Image
-              src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600&q=80&fit=crop"
-              alt="Properties"
-              fill
-              className="object-cover brightness-[0.55]"
-            />
-            <div className="relative z-10 flex items-start justify-between w-full">
-              <div className="space-y-0.5">
-                <h2 className="text-base font-black text-white leading-tight">Properties</h2>
-                <p className="text-[10px] font-bold text-white/80">Homes • Land • Commercial</p>
-              </div>
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gold/90 text-navy shadow-sm">
-                <HomeIcon className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="relative z-10 flex items-center">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold text-navy shadow-md">
-                <ChevronRight className="h-3.5 w-3.5 stroke-[3]" />
-              </span>
-            </div>
-          </button>
-        </section>
+        {/* 2. CATEGORY HERO — Vehicles, Properties, Electronics */}
+        <HomeHeroVerticalSelector
+          variant="mobile"
+          value={heroVertical}
+          onChange={(next) => {
+            setHeroVertical(next);
+            if (next === "vehicle" || next === "property") syncCategory(next);
+          }}
+        />
 
         {/* 4. FEATURED CAROUSEL */}
         <MarketplaceSection title="Featured" href={featuredCopy.href} band="white">

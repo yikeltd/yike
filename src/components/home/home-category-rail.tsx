@@ -54,20 +54,22 @@ function buildCategories(): CategoryItem[] {
     id: "electronics",
     label: "Electronics",
     description: electronicsOn ? "Phones, laptops & TVs" : "Coming soon",
-    href: electronicsOn ? "/electronics" : "#",
+    href: "/electronics",
     icon: Sparkles,
     tone: electronicsOn ? "live" : "soon",
     badge: electronicsOn ? undefined : "Soon",
     prominence: electronicsOn ? "primary" : "secondary",
   };
 
-  const primaryVerticals = (vehiclesOn
+  const primaryVerticals = vehiclesOn
     ? [vehicles, property, electronics]
-    : [property, vehicles, electronics]
-  ).filter((c) => c.tone === "live");
+    : [property, vehicles, electronics];
 
   return [
-    ...primaryVerticals,
+    ...primaryVerticals.map((c) => ({
+      ...c,
+      prominence: "primary" as const,
+    })),
     {
       id: "jobs",
       label: "Jobs",
@@ -88,7 +90,6 @@ function buildCategories(): CategoryItem[] {
       badge: "Soon",
       prominence: "secondary",
     },
-    ...(electronicsOn ? [] : [electronics]),
   ];
 }
 
