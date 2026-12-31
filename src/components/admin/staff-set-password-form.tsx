@@ -56,6 +56,7 @@ export function StaffSetPasswordForm() {
             width={72}
             height={72}
             className="mx-auto rounded-2xl shadow-lg"
+            unoptimized
           />
           <h1 className="mt-4 text-xl font-bold text-white">Set your Yike password</h1>
           <p className="mt-2 text-sm text-white/60">

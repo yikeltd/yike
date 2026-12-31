@@ -16,66 +16,66 @@
       "name": "Swipe homes",
       "short_name": "Swipe",
       "url": "/browse",
-      "icons": [{ "src": "/images/logo-sm.webp?v=20251231-yk3d", "sizes": "192x192", "type": "image/webp" }]
+      "icons": [{ "src": "/images/brand/yike-mark-sm.webp?v=20251231-yk-force-v4", "sizes": "192x192", "type": "image/webp" }]
     },
     {
       "name": "Search",
       "short_name": "Search",
       "url": "/search",
-      "icons": [{ "src": "/images/logo-sm.webp?v=20251231-yk3d", "sizes": "192x192", "type": "image/webp" }]
+      "icons": [{ "src": "/images/brand/yike-mark-sm.webp?v=20251231-yk-force-v4", "sizes": "192x192", "type": "image/webp" }]
     },
     {
       "name": "Saved",
       "short_name": "Saved",
       "url": "/saved",
-      "icons": [{ "src": "/images/logo-sm.webp?v=20251231-yk3d", "sizes": "192x192", "type": "image/webp" }]
+      "icons": [{ "src": "/images/brand/yike-mark-sm.webp?v=20251231-yk-force-v4", "sizes": "192x192", "type": "image/webp" }]
     }
   ],
   "icons": [
     {
-      "src": "/images/logo.webp?v=20251231-yk3d",
+      "src": "/images/brand/yike-mark.webp?v=20251231-yk-force-v4",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "/images/logo.webp?v=20251231-yk3d",
+      "src": "/images/brand/yike-mark.webp?v=20251231-yk-force-v4",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "maskable"
     },
     {
-      "src": "/images/logo-sm.webp?v=20251231-yk3d",
+      "src": "/images/brand/yike-mark-sm.webp?v=20251231-yk-force-v4",
       "sizes": "192x192",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-48.png?v=20251231-yk3d",
+      "src": "/icons/icon-48.png?v=20251231-yk-force-v4",
       "sizes": "48x48",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/android-chrome-192.png?v=20251231-yk3d",
+      "src": "/icons/android-chrome-192.png?v=20251231-yk-force-v4",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/android-chrome-512.png?v=20251231-yk3d",
+      "src": "/icons/android-chrome-512.png?v=20251231-yk-force-v4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/android-chrome-512.png?v=20251231-yk3d",
+      "src": "/icons/android-chrome-512.png?v=20251231-yk-force-v4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/apple-touch-icon.png?v=20251231-yk3d",
+      "src": "/apple-touch-icon.png?v=20251231-yk-force-v4",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"

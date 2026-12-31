@@ -227,6 +227,7 @@ export function HeaderUniversalSearch({
                 height={isLarge ? 28 : 26}
                 className="rounded-md"
                 priority
+                unoptimized
               />
             </Link>
           ) : (

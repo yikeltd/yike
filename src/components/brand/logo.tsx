@@ -23,6 +23,7 @@ export function Logo({
         height={size}
         className="object-contain"
         priority
+        unoptimized
       />
       {showText && (
         <span className="text-lg font-bold tracking-tight">{brand.name}</span>

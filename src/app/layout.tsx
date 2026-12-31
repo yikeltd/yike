@@ -4,7 +4,11 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/constants";
 import { BRAND_OG_IMAGE, BRAND_OG_IMAGE_WEBP } from "@/lib/share-images";
-import { brandAsset } from "@/lib/brand-assets";
+import {
+  BRAND_MARK_SM_WEBP,
+  BRAND_MARK_WEBP,
+  brandAsset,
+} from "@/lib/brand-assets";
 import { brand, colors } from "@/lib/design/tokens";
 import { StructuredData } from "@/components/seo/structured-data";
 import { PwaRegister } from "@/components/pwa/register";
@@ -73,8 +77,8 @@ export const metadata: Metadata = {
     icon: [
       { url: brandAsset("/favicon.ico"), sizes: "any" },
       { url: brandAsset("/images/favicon.webp"), sizes: "32x32", type: "image/webp" },
-      { url: brandAsset("/images/logo-sm.webp"), sizes: "192x192", type: "image/webp" },
-      { url: brandAsset("/images/logo.webp"), sizes: "512x512", type: "image/webp" },
+      { url: brandAsset(BRAND_MARK_SM_WEBP), sizes: "192x192", type: "image/webp" },
+      { url: brandAsset(BRAND_MARK_WEBP), sizes: "512x512", type: "image/webp" },
       { url: brandAsset("/icons/icon-16.png"), sizes: "16x16", type: "image/png" },
       { url: brandAsset("/icons/icon-32.png"), sizes: "32x32", type: "image/png" },
       { url: brandAsset("/icons/icon-48.png"), sizes: "48x48", type: "image/png" },
@@ -161,6 +165,8 @@ export default function RootLayout({
             "02902039559EB4CCB652E858CBFF27B8"
           }
         />
+        <link rel="icon" href={brandAsset("/icons/icon-32.png")} sizes="32x32" type="image/png" />
+        <link rel="icon" href={brandAsset("/favicon.ico")} sizes="any" />
         <link rel="apple-touch-icon" href={brandAsset("/apple-touch-icon.png")} />
         <meta name="mobile-web-app-capable" content="yes" />
         {supabaseOrigin ? (

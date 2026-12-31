@@ -117,6 +117,7 @@ export function AdminShell({
                 width={32}
                 height={32}
                 className={crewApp ? "rounded-lg bg-white/95 p-0.5" : "rounded-lg"}
+                unoptimized
               />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-gold">

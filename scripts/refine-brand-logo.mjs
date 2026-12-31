@@ -5,7 +5,7 @@
  * Run: node scripts/refine-brand-logo.mjs
  */
 import sharp from "sharp";
-import { mkdir, stat } from "fs/promises";
+import { copyFile, mkdir, stat } from "fs/promises";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { isSplashBackgroundPixel } from "./lib/logo-splash-mark.mjs";
@@ -15,9 +15,12 @@ const ROOT = join(__dirname, "..");
 const DEFAULT_SOURCE = join(ROOT, "public/apple-touch-icon.png");
 const SOURCE = process.env.LOGO_SOURCE ?? DEFAULT_SOURCE;
 const OUT_DIR = join(ROOT, "public/images");
+const BRAND_DIR = join(OUT_DIR, "brand");
 const MASTER_PX = 1024;
-const OUT_LOGO_WEBP = join(OUT_DIR, "logo.webp");
 const OUT_MASTER_PNG = join(OUT_DIR, "logo-master.png");
+const OUT_MARK_WEBP = join(BRAND_DIR, "yike-mark.webp");
+const OUT_MARK_SM_WEBP = join(BRAND_DIR, "yike-mark-sm.webp");
+const OUT_MARK_PNG = join(BRAND_DIR, "yike-mark.png");
 
 function featherAlpha(data, width, height) {
   const edgeBand = Math.min(width, height) * 0.1;
@@ -66,6 +69,7 @@ function featherAlpha(data, width, height) {
 }
 
 async function main() {
+  await mkdir(BRAND_DIR, { recursive: true });
   await mkdir(OUT_DIR, { recursive: true });
   const upscaled = await sharp(SOURCE)
     .rotate()
@@ -95,18 +99,30 @@ async function main() {
 
   await sharp(masterPng)
     .webp({ quality: 86, effort: 6, smartSubsample: true, alphaQuality: 100 })
-    .toFile(OUT_LOGO_WEBP);
+    .toFile(OUT_MARK_WEBP);
+
+  await sharp(masterPng)
+    .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png({ compressionLevel: 9 })
+    .toFile(OUT_MARK_PNG);
 
   await sharp(masterPng)
     .resize(192, 192, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .webp({ quality: 82, effort: 6, smartSubsample: true, alphaQuality: 100 })
-    .toFile(join(OUT_DIR, "logo-sm.webp"));
+    .toFile(OUT_MARK_SM_WEBP);
+
+  const legacyLogo = join(OUT_DIR, "logo.webp");
+  const legacySm = join(OUT_DIR, "logo-sm.webp");
+  await copyFile(OUT_MARK_WEBP, legacyLogo);
+  await copyFile(OUT_MARK_SM_WEBP, legacySm);
 
   const { size } = await stat(SOURCE);
   console.log(`Source: ${SOURCE} (${(size / 1024).toFixed(1)}KB)`);
   console.log(`Wrote ${OUT_MASTER_PNG}`);
-  console.log(`Wrote ${OUT_LOGO_WEBP}`);
-  console.log(`Wrote ${join(OUT_DIR, "logo-sm.webp")}`);
+  console.log(`Wrote ${OUT_MARK_WEBP}`);
+  console.log(`Wrote ${OUT_MARK_SM_WEBP}`);
+  console.log(`Wrote ${OUT_MARK_PNG}`);
+  console.log(`Synced legacy ${legacyLogo} + ${legacySm}`);
 }
 
 main().catch((err) => {

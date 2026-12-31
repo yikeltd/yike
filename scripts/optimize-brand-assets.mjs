@@ -64,13 +64,26 @@ async function logFile(path) {
 }
 
 async function logoPngBuffer(source, size) {
-  return sharp(source)
-    .resize(size, size, {
+  const pad = Math.round(size * 0.1);
+  const inner = Math.max(16, size - pad * 2);
+  const logo = await sharp(source)
+    .resize(inner, inner, {
       fit: "contain",
       position: "centre",
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     })
-    .flatten({ background: NAVY })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: NAVY,
+    },
+  })
+    .composite([{ input: logo, gravity: "centre" }])
     .png({ compressionLevel: 9 })
     .toBuffer();
 }

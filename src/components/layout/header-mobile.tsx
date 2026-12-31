@@ -70,6 +70,7 @@ export function HeaderMobile({
             width={30}
             height={30}
             className="h-7.5 w-7.5 object-contain"
+            unoptimized
           />
         </Link>
 

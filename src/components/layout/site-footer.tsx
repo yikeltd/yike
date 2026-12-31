@@ -84,6 +84,7 @@ export function SiteFooter() {
                 width={40}
                 height={40}
                 className="rounded-xl"
+                unoptimized
               />
               <span className="text-xl font-bold tracking-tight text-white">
                 {SITE_NAME}
