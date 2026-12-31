@@ -21,8 +21,27 @@ type Metrics = {
   subscriptionRevenue30d: number;
   starterAccounts?: number;
   starterAtCap?: number;
-  starterMonth2OrLater?: number;
   paidUpgrades30d?: number;
+};
+
+type MonetizationSnapshot = {
+  policy: {
+    phase: "growth" | "monetized";
+    growth_free_listing_cap: number;
+    monetized_free_listing_cap: number;
+    threshold_paid_sellers: number;
+    threshold_active_listings: number;
+    activated_at: string | null;
+    activation_trigger: string | null;
+    activation_evidence: Record<string, unknown> | null;
+  };
+  metrics: {
+    activeListings: number;
+    distinctPaidSellersWithActiveListings: number;
+    thresholdPaidSellers: number;
+    thresholdActiveListings: number;
+    phase: "growth" | "monetized";
+  };
 };
 
 export function SubscriptionsBoard() {
@@ -30,6 +49,7 @@ export function SubscriptionsBoard() {
   const [rows, setRows] = useState<SubRow[]>([]);
   const [tabs, setTabs] = useState<Array<{ id: string; label: string }>>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [monetization, setMonetization] = useState<MonetizationSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -39,11 +59,13 @@ export function SubscriptionsBoard() {
       subscriptions?: SubRow[];
       tabs?: Array<{ id: string; label: string }>;
       metrics?: Metrics;
+      monetization?: MonetizationSnapshot;
     };
     setLoading(false);
     setRows(data.subscriptions ?? []);
     setTabs(data.tabs ?? []);
     setMetrics(data.metrics ?? null);
+    setMonetization(data.monetization ?? null);
   }, [tab]);
 
   useEffect(() => {
@@ -54,6 +76,51 @@ export function SubscriptionsBoard() {
 
   return (
     <div className="space-y-6">
+      {monetization ? (
+        <div className="rounded-xl border border-border bg-white px-4 py-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-navy">Marketplace monetisation phase</p>
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide",
+                monetization.policy.phase === "growth"
+                  ? "bg-emerald-50 text-emerald-800"
+                  : "bg-amber-50 text-amber-900",
+              )}
+            >
+              {monetization.policy.phase}
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+            <MonetizationStat
+              label="Free listing cap (growth / monetised)"
+              value={`${monetization.policy.growth_free_listing_cap} / ${monetization.policy.monetized_free_listing_cap}`}
+            />
+            <MonetizationStat
+              label="Active listings (platform)"
+              value={`${monetization.metrics.activeListings} / ${monetization.metrics.thresholdActiveListings}`}
+            />
+            <MonetizationStat
+              label="Paid sellers with listings"
+              value={`${monetization.metrics.distinctPaidSellersWithActiveListings} / ${monetization.metrics.thresholdPaidSellers}`}
+            />
+            <MonetizationStat
+              label="Activated"
+              value={
+                monetization.policy.activated_at
+                  ? `${monetization.policy.activation_trigger ?? "—"} · ${new Date(monetization.policy.activated_at).toLocaleString("en-NG")}`
+                  : "Not yet — growth phase"
+              }
+            />
+          </div>
+          {monetization.policy.activation_evidence ? (
+            <pre className="max-h-32 overflow-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
+              {JSON.stringify(monetization.policy.activation_evidence, null, 2)}
+            </pre>
+          ) : null}
+        </div>
+      ) : null}
+
       {metrics ? (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -83,10 +150,6 @@ export function SubscriptionsBoard() {
               <div className="rounded-xl border border-border bg-white px-4 py-3">
                 <p className="text-xs text-muted">Starter at listing cap</p>
                 <p className="text-xl font-bold text-navy">{metrics.starterAtCap ?? 0}</p>
-              </div>
-              <div className="rounded-xl border border-border bg-white px-4 py-3">
-                <p className="text-xs text-muted">Starter month 2+</p>
-                <p className="text-xl font-bold text-navy">{metrics.starterMonth2OrLater ?? 0}</p>
               </div>
               <div className="rounded-xl border border-border bg-white px-4 py-3">
                 <p className="text-xs text-muted">Paid upgrades (30d)</p>
@@ -139,6 +202,15 @@ export function SubscriptionsBoard() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function MonetizationStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border/60 px-3 py-2">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 font-semibold text-navy">{value}</p>
     </div>
   );
 }

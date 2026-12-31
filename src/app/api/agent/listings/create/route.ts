@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isEmailVerified } from "@/lib/auth";
-import { getListingLimit } from "@/lib/agent-tiers";
+import { precheckNewActiveListing } from "@/lib/monetization/listing-precheck";
 import { LISTING_LIMIT_REACHED_MESSAGE } from "@/lib/copy/user-messages";
 import { computeExpiresAt } from "@/lib/listing-lifecycle";
 import { mustVerifyWhatsappBeforeListing } from "@/lib/whatsapp-verification/profile";
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
   const { data: profile, error: profileError } = await admin
     .from("profiles")
     .select(
-      "role, email_verified, phone_verified, phone_verified_at, is_banned, listing_limit, subscription_plan_code, starter_plan_started_at, created_at, whatsapp, phone, email, full_name, verification_status, verified_badge, account_status, profile_status, whatsapp_verified_at, whatsapp_verification_status, date_of_birth, residential_address, office_address, residential_state, seller_profile_completed_at, verification_submitted_at"
+      `role, email_verified, phone_verified, phone_verified_at, is_banned, listing_limit, listing_limit_reason, subscription_plan_code, starter_plan_started_at, created_at, whatsapp, phone, email, full_name, verification_status, verified_badge, account_status, profile_status, whatsapp_verified_at, whatsapp_verification_status, date_of_birth, residential_address, office_address, residential_state, seller_profile_completed_at, verification_submitted_at`
     )
     .eq("id", user.id)
     .single();
@@ -347,17 +347,12 @@ export async function POST(request: Request) {
     // Stale pending id — fall through to fresh insert
   }
 
-  const limit = getListingLimit(profile);
-  const nowIso = new Date().toISOString();
-  const { count: activeCount } = await admin
-    .from("properties")
-    .select("id", { count: "exact", head: true })
-    .eq("agent_id", user.id)
-    .in("status", ["pending", "approved", "flagged"])
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
-
-  if (limit !== null && (activeCount ?? 0) >= limit) {
-    return NextResponse.json({ error: LISTING_LIMIT_REACHED_MESSAGE }, { status: 400 });
+  const capacityGate = await precheckNewActiveListing(admin, user.id, profile);
+  if (!capacityGate.ok) {
+    return NextResponse.json(
+      { error: capacityGate.message },
+      { status: capacityGate.httpStatus }
+    );
   }
 
   let result = await insertListing(supabase, fullRow);

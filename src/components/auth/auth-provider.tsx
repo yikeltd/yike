@@ -88,20 +88,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
     setUser(u);
     if (u) {
-      const { profile: p, favorites } = await withAuthTimeout(
+      const { profile: p, favoriteIds } = await withAuthTimeout(
         Promise.all([
           supabase.from("profiles").select(PROFILES_SAFE_SELECT).eq("id", u.id).maybeSingle(),
-          supabase.from("favorites").select("property_id").eq("user_id", u.id),
+          fetch("/api/favorites", { credentials: "include" })
+            .then((res) => (res.ok ? res.json() : { ids: [] }))
+            .catch(() => ({ ids: [] as string[] })),
         ]).then(([profileRes, favoritesRes]) => ({
           profile: profileRes.data as Profile | null,
-          favorites: (favoritesRes.data ?? []) as Array<{ property_id: string }>,
+          favoriteIds: (favoritesRes as { ids?: string[] }).ids ?? [],
         })),
-        { profile: null, favorites: [] }
+        { profile: null, favoriteIds: [] as string[] }
       );
       setProfile(p);
-      setSavedListingIds(
-        new Set((favorites ?? []).map((row) => row.property_id as string))
-      );
+      setSavedListingIds(new Set(favoriteIds));
       if (p && u.email) {
         saveQuickLoginUser({
           userId: p.id,

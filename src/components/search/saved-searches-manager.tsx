@@ -5,56 +5,36 @@ import { Bookmark, Bell, Trash2, Search, X, CheckCircle2, Plus } from "lucide-re
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export interface SavedSearchItem {
-  id: string;
+import {
+  listSavedSearches,
+  removeSavedSearchById,
+  saveSavedSearch,
+  toggleSavedSearchAlert,
+  isHrefSaved,
+  normalizedCriteriaKey,
+  type SavedSearchRecord,
+} from "@/lib/saved-searches/store";
+
+export type SavedSearchItem = SavedSearchRecord;
+
+function toItems(): SavedSearchItem[] {
+  return listSavedSearches();
+}
+
+export function saveSearchItem(item: {
   title: string;
   queryUrl: string;
-  createdAt: string;
   alertsEnabled: boolean;
-}
-
-const LOCAL_SAVED_SEARCHES_KEY = "yike_saved_searches_v1";
-
-export function getSavedSearches(): SavedSearchItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(LOCAL_SAVED_SEARCHES_KEY);
-    return raw ? (JSON.parse(raw) as SavedSearchItem[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSearchItem(item: Omit<SavedSearchItem, "id" | "createdAt">): SavedSearchItem[] {
-  const current = getSavedSearches();
-  const newItem: SavedSearchItem = {
-    ...item,
-    id: `search_${Date.now()}`,
-    createdAt: new Date().toISOString(),
-  };
-  const updated = [newItem, ...current.filter((x) => x.queryUrl !== item.queryUrl)].slice(0, 20);
-  try {
-    localStorage.setItem(LOCAL_SAVED_SEARCHES_KEY, JSON.stringify(updated));
-  } catch {}
-  return updated;
+}): SavedSearchItem[] {
+  return saveSavedSearch({
+    label: item.title,
+    href: item.queryUrl,
+    alertsEnabled: item.alertsEnabled,
+  });
 }
 
 export function removeSavedSearchItem(id: string): SavedSearchItem[] {
-  const current = getSavedSearches();
-  const updated = current.filter((x) => x.id !== id);
-  try {
-    localStorage.setItem(LOCAL_SAVED_SEARCHES_KEY, JSON.stringify(updated));
-  } catch {}
-  return updated;
-}
-
-export function toggleSavedSearchAlert(id: string): SavedSearchItem[] {
-  const current = getSavedSearches();
-  const updated = current.map((x) => (x.id === id ? { ...x, alertsEnabled: !x.alertsEnabled } : x));
-  try {
-    localStorage.setItem(LOCAL_SAVED_SEARCHES_KEY, JSON.stringify(updated));
-  } catch {}
-  return updated;
+  return removeSavedSearchById(id);
 }
 
 export function SavedSearchesManager({
@@ -74,14 +54,18 @@ export function SavedSearchesManager({
 
   useEffect(() => {
     if (isOpen) {
-      setSearches(getSavedSearches());
+      setSearches(toItems());
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   const isCurrentSaved = Boolean(
-    currentSearchHref && searches.some((s) => s.queryUrl === currentSearchHref)
+    currentSearchHref &&
+      (isHrefSaved(currentSearchHref) ||
+        searches.some(
+          (s) => normalizedCriteriaKey(s.href) === normalizedCriteriaKey(currentSearchHref)
+        ))
   );
 
   function handleSaveCurrent() {
@@ -89,7 +73,7 @@ export function SavedSearchesManager({
     const updated = saveSearchItem({
       title: currentSearchTitle,
       queryUrl: currentSearchHref,
-      alertsEnabled: true,
+      alertsEnabled: false,
     });
     setSearches(updated);
     setJustSaved(true);
@@ -175,7 +159,8 @@ export function SavedSearchesManager({
               <Bookmark className="h-8 w-8 mx-auto opacity-40 text-gold" />
               <p className="text-xs font-bold">No saved searches yet</p>
               <p className="text-[11px] max-w-xs mx-auto">
-                Save your favorite location, budget, or vehicle queries to receive instant notifications when matching items are listed.
+                Saves run on this device only. Bell toggles are local reminders — email and push
+                alerts are not sent until server delivery is enabled.
               </p>
             </div>
           ) : (
@@ -184,12 +169,14 @@ export function SavedSearchesManager({
                 key={item.id}
                 className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 text-xs hover:border-gold/40 transition-all"
               >
-                <div className="min-w-0 flex-1 cursor-pointer" onClick={() => handleRun(item.queryUrl)}>
+                <div className="min-w-0 flex-1 cursor-pointer" onClick={() => handleRun(item.href)}>
                   <p className="font-black text-navy dark:text-white truncate">
-                    {item.title}
+                    {item.label}
                   </p>
                   <p className="text-[10px] font-medium text-navy/50 dark:text-white/50 mt-0.5">
-                    Saved {new Date(item.createdAt).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}
+                    {item.delivery === "local_only" ? "Local only · " : ""}
+                    Saved{" "}
+                    {new Date(item.savedAt).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}
                   </p>
                 </div>
 
@@ -203,14 +190,18 @@ export function SavedSearchesManager({
                         ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-gold dark:border-amber-800"
                         : "bg-white dark:bg-navy-light text-navy/40 dark:text-white/40 border-slate-200 dark:border-white/10"
                     )}
-                    title={item.alertsEnabled ? "Notifications ON" : "Notifications OFF"}
+                    title={
+                      item.alertsEnabled
+                        ? "Local alert flag on (no server delivery)"
+                        : "Local alert flag off"
+                    }
                   >
                     <Bell className="h-3.5 w-3.5" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => handleRun(item.queryUrl)}
+                    onClick={() => handleRun(item.href)}
                     className="p-2 rounded-xl bg-[#031B4E] dark:bg-gold text-white dark:text-navy hover:opacity-90"
                     title="Run search"
                   >

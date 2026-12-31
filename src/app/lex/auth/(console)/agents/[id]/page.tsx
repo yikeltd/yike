@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { AdminUserDetail } from "@/components/admin/admin-user-detail";
 import { AdminAgentVerificationSection } from "@/components/admin/admin-agent-verification-section";
 import type { Profile } from "@/types/database";
+import { getAdminSellerListingCapacitySnapshot } from "@/lib/monetization/admin-capacity";
 
 export default async function AdminAgentDetailPage({
   params,
@@ -24,7 +25,8 @@ export default async function AdminAgentDetailPage({
 
   if (!agent) notFound();
 
-  const [stats, auditLogs, listingsResult, verificationResult] = await Promise.all([
+  const [stats, auditLogs, listingsResult, verificationResult, capacitySnapshot] =
+    await Promise.all([
     fetchAdminProfileStats(supabase, id),
     fetchUserAuditLogs(supabase, id),
     supabase
@@ -40,6 +42,7 @@ export default async function AdminAgentDetailPage({
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    getAdminSellerListingCapacitySnapshot(supabase, agent as Profile),
   ]);
 
   const verification = verificationResult.data;
@@ -58,6 +61,11 @@ export default async function AdminAgentDetailPage({
           <AdminAgentVerificationSection agentId={id} verificationId={verification.id} />
         ) : undefined
       }
+      marketplacePhase={capacitySnapshot.marketplacePhase}
+      phaseFreeCap={capacitySnapshot.phaseFreeCap}
+      effectiveListingLimit={capacitySnapshot.effectiveListingLimit}
+      listingCapacityUnlimited={capacitySnapshot.listingCapacityUnlimited}
+      starterInfo={capacitySnapshot.starterInfo}
     />
   );
 }

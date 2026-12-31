@@ -45,6 +45,8 @@ export type TrackLeadResult = {
   callAllowed?: boolean;
   routeType?: "direct_call" | "whatsapp_fallback";
   yikeReference?: string;
+  /** False when we opened a handoff without a persisted `leads` row. */
+  leadPersisted?: boolean;
 };
 
 export function openWhatsAppLead(result: TrackLeadResult): void {
@@ -111,17 +113,17 @@ export async function trackLeadAndRedirect(
         error: (data.error as string) ?? COOLDOWN_USER_MESSAGE,
       };
     }
-    const fallback = buildFallbackRedirect(input);
-    if (fallback) {
-      return fallback;
-    }
-    return { ok: false, error: data.error ?? "Lead tracking failed" };
+    return { ok: false, error: (data.error as string) ?? "Lead tracking failed" };
   }
 
-  markListingContacted(input.listingId);
+  const leadPersisted = data.leadPersisted !== false;
+
+  if (leadPersisted) {
+    markListingContacted(input.listingId);
+  }
 
   logFunnelEvent({
-    eventType: "lead_created",
+    eventType: leadPersisted ? "lead_created" : "whatsapp_opened",
     listingId: input.listingId,
     agentId: input.agentId,
     sourcePage: input.sourcePage,
@@ -156,6 +158,7 @@ export async function trackLeadAndRedirect(
 
   return {
     ok: true,
+    leadPersisted,
     redirectUrl: data.redirectUrl as string | undefined,
     handoffUrl: data.handoffUrl as string | undefined,
     listingNotice: (data.listingNotice as string | null | undefined) ?? null,

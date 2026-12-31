@@ -34,6 +34,7 @@ export function HeaderDesktop({ className }: { className?: string }) {
             height={36}
             className="h-9 w-9 object-contain"
             priority
+            unoptimized
           />
         </Link>
 
@@ -44,7 +45,7 @@ export function HeaderDesktop({ className }: { className?: string }) {
               size="large"
               tone="hero"
               placement="header_desktop"
-              placeholder="Search vehicles & properties…"
+              placeholder="Search vehicles, property & electronics…"
             />
           </Suspense>
         </div>

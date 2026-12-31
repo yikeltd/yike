@@ -92,7 +92,11 @@ export function PartnerDirectoryCard() {
 
   return (
     <div className="rounded-3xl border border-navy/10 dark:border-white/10 bg-white dark:bg-navy p-6 shadow-xl space-y-6 text-xs select-none">
-      
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950">
+        Demonstration partner directory — ratings, dispatch counts and compliance tiers are sample
+        records for product design only, not live marketplace data.
+      </p>
+
       {/* HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-white/10 pb-4">
         <div>

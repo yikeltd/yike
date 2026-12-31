@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
+import { jsonError } from "@/lib/api/http";
 import { canListProperties } from "@/lib/agent-tiers";
 import { listSellerLeads, updateLeadStatus } from "@/lib/listing-leads/service";
 import { isListingLeadStatus } from "@/lib/listing-leads/constants";
@@ -21,9 +22,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
-  const admin = createAdminClient();
+  const admin = tryCreateAdminClient();
   if (!admin) {
-    return NextResponse.json({ error: "Unavailable" }, { status: 503 });
+    return jsonError("Service unavailable", 503);
   }
 
   const { data: profileRow } = await admin
@@ -75,9 +76,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid update" }, { status: 400 });
   }
 
-  const admin = createAdminClient();
+  const admin = tryCreateAdminClient();
   if (!admin) {
-    return NextResponse.json({ error: "Unavailable" }, { status: 503 });
+    return jsonError("Service unavailable", 503);
   }
 
   const ok = await updateLeadStatus(admin, user.id, leadId, status);

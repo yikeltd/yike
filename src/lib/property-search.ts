@@ -16,3 +16,8 @@ export type PropertySearchParams = {
   hub?: DiscoverHub;
   amenity?: string;
 };
+
+/** Whether listing search needs batched refinement (location intent beyond ilike). */
+export function propertySearchNeedsClientPass(params: PropertySearchParams): boolean {
+  return Boolean(params.state || params.city || params.area);
+}

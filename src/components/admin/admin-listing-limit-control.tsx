@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePinGate } from "@/components/admin/pin-confirm-modal";
-import { UNVERIFIED_AGENT_LISTING_LIMIT, isVerifiedAgentProfile } from "@/lib/agent-tiers";
+import { isVerifiedAgentProfile } from "@/lib/agent-tiers";
 import type { Profile } from "@/types/database";
 
 const PRESETS = [
@@ -20,15 +20,17 @@ const PRESETS = [
 export function AdminListingLimitControl({
   profile,
   activeCount,
+  phaseFreeCap,
 }: {
   profile: Profile;
   activeCount: number;
+  phaseFreeCap: number;
 }) {
   const router = useRouter();
   const { requirePin, pinModal } = usePinGate();
   const verified = isVerifiedAgentProfile(profile);
   const [preset, setPreset] = useState<number | null>(
-    profile.listing_limit ?? (verified ? null : UNVERIFIED_AGENT_LISTING_LIMIT)
+    profile.listing_limit ?? (verified ? null : phaseFreeCap)
   );
   const [custom, setCustom] = useState(
     profile.listing_limit != null ? String(profile.listing_limit) : ""
@@ -44,7 +46,7 @@ export function AdminListingLimitControl({
   async function save() {
     setBusy(true);
     setMessage("");
-    const limit = useCustom ? Number(custom) || UNVERIFIED_AGENT_LISTING_LIMIT : preset;
+    const limit = useCustom ? Number(custom) || phaseFreeCap : preset;
 
     const res = await fetch(`/api/admin/agents/${profile.id}`, {
       method: "PATCH",
@@ -70,7 +72,9 @@ export function AdminListingLimitControl({
       <h2 className="font-bold text-navy">Listing limit control</h2>
       <p className="text-sm text-muted">
         Active listings: <strong>{activeCount}</strong>
-        {verified ? " · Verified agent (default unlimited)" : ` · Unverified default: ${UNVERIFIED_AGENT_LISTING_LIMIT}`}
+        {verified
+          ? " · Verified badge (capacity still follows phase unless staff override)"
+          : ` · Phase free-tier default: ${phaseFreeCap}`}
       </p>
 
       <div className="flex flex-wrap gap-2">

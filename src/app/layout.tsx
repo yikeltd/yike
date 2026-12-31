@@ -1,8 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/constants";
 import { BRAND_OG_IMAGE, BRAND_OG_IMAGE_WEBP } from "@/lib/share-images";
+import {
+  BRAND_MARK_SM_WEBP,
+  BRAND_MARK_WEBP,
+  brandAsset,
+} from "@/lib/brand-assets";
 import { brand, colors } from "@/lib/design/tokens";
 import { StructuredData } from "@/components/seo/structured-data";
 import { PwaRegister } from "@/components/pwa/register";
@@ -14,15 +20,6 @@ import { GuestFavoriteSync } from "@/components/retention/guest-favorite-sync";
 import { UserActivitySync } from "@/components/retention/user-activity-sync";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { PendingIntentHandler } from "@/components/auth/pending-intent-handler";
-import {
-  bootSplashArmScript,
-  bootSplashCriticalCss,
-  bootSplashHideScript,
-  twaSwCleanupScript,
-} from "@/lib/app-mode-inline";
-
-const themeInitScript = `(function(){try{document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');localStorage.setItem('yike-theme','light');}catch(e){}})();`;
-
 const supabaseOrigin = (() => {
   try {
     const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -78,27 +75,32 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/images/logo.webp", sizes: "512x512", type: "image/webp" },
-      { url: "/images/logo-sm.webp", sizes: "192x192", type: "image/webp" },
-      { url: "/icons/icon-16.png", sizes: "16x16", type: "image/png" },
-      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: brandAsset("/favicon.ico"), sizes: "any" },
+      { url: brandAsset("/images/favicon.webp"), sizes: "32x32", type: "image/webp" },
+      { url: brandAsset(BRAND_MARK_SM_WEBP), sizes: "192x192", type: "image/webp" },
+      { url: brandAsset(BRAND_MARK_WEBP), sizes: "512x512", type: "image/webp" },
+      { url: brandAsset("/icons/icon-16.png"), sizes: "16x16", type: "image/png" },
+      { url: brandAsset("/icons/icon-32.png"), sizes: "32x32", type: "image/png" },
+      { url: brandAsset("/icons/icon-48.png"), sizes: "48x48", type: "image/png" },
       {
-        url: "/icons/android-chrome-192.png",
+        url: brandAsset("/icons/android-chrome-192.png"),
         sizes: "192x192",
         type: "image/png",
       },
       {
-        url: "/icons/android-chrome-512.png",
+        url: brandAsset("/icons/android-chrome-512.png"),
         sizes: "512x512",
         type: "image/png",
       },
     ],
     apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      {
+        url: brandAsset("/apple-touch-icon.png"),
+        sizes: "180x180",
+        type: "image/png",
+      },
     ],
-    shortcut: "/favicon.ico",
+    shortcut: brandAsset("/favicon.ico"),
   },
   formatDetection: { telephone: true },
   openGraph: {
@@ -150,7 +152,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} h-full`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`light ${inter.variable} ${plusJakarta.variable} h-full`}
+      suppressHydrationWarning
+    >
       <head>
         <meta
           name="msvalidate.01"
@@ -159,7 +165,9 @@ export default function RootLayout({
             "02902039559EB4CCB652E858CBFF27B8"
           }
         />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href={brandAsset("/icons/icon-32.png")} sizes="32x32" type="image/png" />
+        <link rel="icon" href={brandAsset("/favicon.ico")} sizes="any" />
+        <link rel="apple-touch-icon" href={brandAsset("/apple-touch-icon.png")} />
         <meta name="mobile-web-app-capable" content="yes" />
         {supabaseOrigin ? (
           <>
@@ -180,12 +188,13 @@ export default function RootLayout({
           media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
         />
         <link rel="apple-touch-startup-image" href="/splash/splash-1080x1920.png" />
-        <style dangerouslySetInnerHTML={{ __html: bootSplashCriticalCss }} />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script dangerouslySetInnerHTML={{ __html: bootSplashArmScript }} />
-        <script dangerouslySetInnerHTML={{ __html: twaSwCleanupScript }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-300">
+        <Script
+          id="yike-boot-inline"
+          src={brandAsset("/yike-boot-inline.js")}
+          strategy="beforeInteractive"
+        />
         <div id="yike-boot-splash" aria-hidden="true" suppressHydrationWarning>
           <div className="yike-boot-splash__content">
             <div className="yike-boot-splash__mark">
@@ -220,7 +229,6 @@ export default function RootLayout({
             </div>
           </div>
         </div>
-        <script dangerouslySetInnerHTML={{ __html: bootSplashHideScript }} />
         <ThemeProvider>
           <AuthProvider>
             <StructuredData />

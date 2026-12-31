@@ -4,8 +4,10 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Profile } from "@/types/database";
 import { normalizeAccountStatus } from "@/lib/account-control";
-import { getListingLimit, isVerifiedAgentProfile } from "@/lib/agent-tiers";
-import { resolveStarterPlanInfo } from "@/lib/subscriptions/starter-plan";
+import { isVerifiedAgentProfile } from "@/lib/agent-tiers";
+import { marketplacePhaseLabel } from "@/lib/monetization/messages";
+import type { MarketplaceMonetizationPhase } from "@/lib/monetization/constants";
+import type { StarterPlanInfo } from "@/lib/subscriptions/starter-plan";
 import { AdminAccountTypeControl } from "@/components/admin/admin-account-type-control";
 import { AdminListingLimitControl } from "@/components/admin/admin-listing-limit-control";
 import {
@@ -70,6 +72,11 @@ export function AdminUserDetail({
   verificationSection,
   canViewAccounts = false,
   supportViewSession = null,
+  marketplacePhase = null,
+  phaseFreeCap = null,
+  effectiveListingLimit = null,
+  listingCapacityUnlimited = false,
+  starterInfo = null,
 }: {
   profile: Profile;
   stats: AdminProfileStats;
@@ -81,10 +88,13 @@ export function AdminUserDetail({
   verificationSection?: ReactNode;
   canViewAccounts?: boolean;
   supportViewSession?: SupportViewSession | null;
+  marketplacePhase?: MarketplaceMonetizationPhase | null;
+  phaseFreeCap?: number | null;
+  effectiveListingLimit?: number | null;
+  listingCapacityUnlimited?: boolean;
+  starterInfo?: StarterPlanInfo | null;
 }) {
   const [tab, setTab] = useState<TabId>("profile");
-  const starterInfo = resolveStarterPlanInfo(profile);
-  const effectiveListingLimit = getListingLimit(profile);
   const accountStatus = normalizeAccountStatus(profile);
   const isAgent =
     profile.role === "agent_unverified" ||
@@ -311,20 +321,29 @@ export function AdminUserDetail({
           <h2 className="font-bold text-navy">Payments & Plan</h2>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-muted">Listing limit</dt>
+              <dt className="text-muted">Marketplace phase</dt>
               <dd className="font-medium">
-                {effectiveListingLimit != null
-                  ? effectiveListingLimit
-                  : isVerifiedAgentProfile(profile)
-                    ? "Unlimited"
-                    : "5 (default)"}
+                {marketplacePhase ? marketplacePhaseLabel(marketplacePhase) : "—"}
+                {phaseFreeCap != null ? ` · free tier ${phaseFreeCap}` : ""}
               </dd>
             </div>
-            {starterInfo.isStarter && (
+            <div>
+              <dt className="text-muted">Effective listing cap</dt>
+              <dd className="font-medium">
+                {listingCapacityUnlimited
+                  ? "Unlimited"
+                  : effectiveListingLimit != null
+                    ? effectiveListingLimit
+                    : "—"}
+              </dd>
+            </div>
+            {starterInfo?.isStarter && (
               <>
                 <div>
                   <dt className="text-muted">Starter plan month</dt>
-                  <dd className="font-medium">Month {starterInfo.month}</dd>
+                  <dd className="font-medium">
+                    {starterInfo.listingLimit} active slots (marketplace phase free tier)
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted">Active listings limit</dt>
@@ -451,6 +470,7 @@ export function AdminUserDetail({
             <AdminListingLimitControl
               profile={profile}
               activeCount={stats.active_listing_count}
+              phaseFreeCap={phaseFreeCap ?? 10}
             />
           )}
 

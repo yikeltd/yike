@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function CarsHubPage() {
   if (!isLaunchFeatureVisible("vehicle_marketplace")) {
-    redirect("/vehicles");
+    redirect("/search");
   }
 
   const makes = VEHICLE_MAKES.slice(0, 24);

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { requireAdminApi } from "@/lib/admin/api-auth";
 import { hasValidPinSession } from "@/lib/admin/pin";
 import { writeAuditLog } from "@/lib/admin/audit";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { recordListingHistoryEvent } from "@/lib/listing-history/record";
 import { saveReviewDecision } from "@/lib/review-memory/memory";
 import { applyReviewTrustImpact } from "@/lib/review-memory/trust-impact";
@@ -60,7 +60,7 @@ export async function POST(req: Request, ctx: RouteCtx) {
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   }
 
-  const admin = createAdminClient();
+  const admin = tryCreateAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }

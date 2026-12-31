@@ -10,6 +10,7 @@ import { isLaunchFeatureVisible } from "@/lib/launch-mode";
 import type { Property } from "@/types/database";
 import type { ListingValues } from "@/lib/listing-engine";
 import Link from "next/link";
+import { loadListingEngineCapacityProps } from "@/lib/monetization/listing-engine-props";
 
 function propertyToEngineValues(listing: Property): ListingValues {
   const extras =
@@ -87,6 +88,8 @@ export default async function EditListingPage({
   const listing = data as Property;
   const isVehicle = normalizeAssetType(listing.asset_type) === "VEHICLE";
 
+  const engineCapacityProps = await loadListingEngineCapacityProps(user.id);
+
   if (isVehicle) {
     if (!isLaunchFeatureVisible("vehicle_marketplace")) {
       redirect("/agent/listings");
@@ -113,6 +116,7 @@ export default async function EditListingPage({
           agentId={user.id}
           listingId={id}
           initialValues={vehicleToEngineValues(listing)}
+          {...engineCapacityProps}
         />
       </SellerFlowShell>
     );
@@ -141,6 +145,7 @@ export default async function EditListingPage({
           agentId={user.id}
           listingId={id}
           initialValues={propertyToEngineValues(listing)}
+          {...engineCapacityProps}
         />
       </ListingFormErrorBoundary>
     </SellerFlowShell>

@@ -9,7 +9,7 @@ import {
   analyzeListingQuality,
   qualityFlagLabel,
 } from "@/lib/listing-quality";
-import { propertyPath } from "@/lib/property-url";
+import { listingPath } from "@/lib/marketplace/listing-path";
 import type { Property, Profile } from "@/types/database";
 
 export function ModerationCard({
@@ -23,7 +23,7 @@ export function ModerationCard({
   const agent = property.agent;
   const flags = analyzeListingQuality(property);
 
-  const pubHref = propertyPath(property);
+  const pubHref = listingPath(property);
   const editHref = `/lex/auth/listings/${property.id}`;
 
   return (

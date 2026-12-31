@@ -1,7 +1,7 @@
 /**
- * Generates favicon, PWA icons, TWA launcher assets, and share images from public/images/logo.webp.
- * The source logo background is preserved; do not cut out or alpha-mask the mark.
- * Run: node scripts/optimize-brand-assets.mjs
+ * Generates favicon, PWA icons, TWA launcher assets, and share images from logo-master.png
+ * (prefer) or public/images/logo.webp. Transparent masters are flattened onto #031B4E for ICO/PWA.
+ * Run: node scripts/refine-brand-logo.mjs && node scripts/optimize-brand-assets.mjs
  */
 import sharp from "sharp";
 import { mkdir, writeFile, stat } from "fs/promises";
@@ -16,7 +16,22 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
-const INPUT = join(ROOT, "public/images/logo.webp");
+const MASTER_PNG = join(ROOT, "public/images/logo-master.png");
+const LOGO_WEBP = join(ROOT, "public/images/logo.webp");
+
+async function resolveBrandSource() {
+  const forced = process.env.LOGO_MASTER;
+  if (forced) {
+    await stat(forced);
+    return forced;
+  }
+  try {
+    await stat(MASTER_PNG);
+    return MASTER_PNG;
+  } catch {
+    return LOGO_WEBP;
+  }
+}
 const OUT_DIR = join(ROOT, "public");
 const ICONS_DIR = join(OUT_DIR, "icons");
 const APP_DIR = join(ROOT, "src/app");
@@ -48,9 +63,27 @@ async function logFile(path) {
   console.log(`  ${path.replace(ROOT, "")} — ${(size / 1024).toFixed(1)}KB`);
 }
 
-async function logoPngBuffer(source, size, fit = "cover") {
-  return sharp(source)
-    .resize(size, size, { fit, position: "centre", background: NAVY })
+async function logoPngBuffer(source, size) {
+  const pad = Math.round(size * 0.1);
+  const inner = Math.max(16, size - pad * 2);
+  const logo = await sharp(source)
+    .resize(inner, inner, {
+      fit: "contain",
+      position: "centre",
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: NAVY,
+    },
+  })
+    .composite([{ input: logo, gravity: "centre" }])
     .png({ compressionLevel: 9 })
     .toBuffer();
 }
@@ -110,28 +143,41 @@ async function writeOgShare(source) {
 }
 
 async function main() {
-  console.log("Optimizing Yike brand assets from logo.webp…\n");
+  const inputPath = await resolveBrandSource();
+  console.log(`Optimizing Yike brand assets from ${inputPath.replace(ROOT, "")}…\n`);
   await mkdir(ICONS_DIR, { recursive: true });
 
-  const source = await sharp(INPUT).rotate().toBuffer();
+  const source = await sharp(inputPath).rotate().toBuffer();
   const meta = await sharp(source).metadata();
+  const usingMaster = inputPath.endsWith("logo-master.png");
   console.log(`Source: ${meta.width}x${meta.height}\n`);
 
+  if (!usingMaster) {
+    await sharp(source)
+      .resize(512, 512, { fit: "cover", position: "centre" })
+      .webp({ quality: 82, effort: 6, smartSubsample: true })
+      .toFile(join(OUT_DIR, "images/logo.webp"));
+    await sharp(source)
+      .resize(192, 192, { fit: "cover", position: "centre" })
+      .webp({ quality: 78, effort: 6, smartSubsample: true })
+      .toFile(join(OUT_DIR, "images/logo-sm.webp"));
+  }
+
   await sharp(source)
-    .resize(512, 512, { fit: "cover", position: "centre" })
-    .webp({ quality: 82, effort: 6, smartSubsample: true })
-    .toFile(join(OUT_DIR, "images/logo.webp"));
-  await sharp(source)
-    .resize(192, 192, { fit: "cover", position: "centre" })
-    .webp({ quality: 78, effort: 6, smartSubsample: true })
-    .toFile(join(OUT_DIR, "images/logo-sm.webp"));
-  await sharp(source)
-    .resize(512, 512, { fit: "cover", position: "centre" })
-    .png({ compressionLevel: 9, palette: true })
+    .resize(512, 512, {
+      fit: "contain",
+      position: "centre",
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png({ compressionLevel: 9 })
     .toFile(join(OUT_DIR, "images/logo.png"));
   await sharp(source)
-    .resize(1024, 1024, { fit: "cover", position: "centre" })
-    .webp({ quality: 82, effort: 6, smartSubsample: true })
+    .resize(1024, 1024, {
+      fit: "contain",
+      position: "centre",
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .webp({ quality: 82, effort: 6, smartSubsample: true, alphaQuality: 100 })
     .toFile(join(OUT_DIR, "images/app-icon.webp"));
 
   await logFile(join(OUT_DIR, "images/logo.webp"));
@@ -162,6 +208,8 @@ async function main() {
   );
   const ico = await pngToIco(icoBuffers);
   await writeFile(join(OUT_DIR, "favicon.ico"), ico);
+  /** Next.js App Router serves `app/favicon.ico` — keep in sync with `public/`. */
+  await writeFile(join(APP_DIR, "favicon.ico"), ico);
   await writeFile(
     join(OUT_DIR, "apple-touch-icon.png"),
     await sharp(join(ICONS_DIR, "apple-touch-icon.png")).toBuffer()
@@ -169,6 +217,11 @@ async function main() {
 
   await writeLogoIcon(source, join(APP_DIR, "icon.png"), 512);
   await writeLogoIcon(source, join(APP_DIR, "apple-icon.png"), 180);
+
+  const faviconPng32 = await logoPngBuffer(source, 32);
+  await sharp(faviconPng32)
+    .webp({ quality: 80, effort: 4 })
+    .toFile(join(OUT_DIR, "images/favicon.webp"));
 
   const mark512 = await logoMarkPngBuffer(source, 512);
   await sharp(mark512)
@@ -180,7 +233,7 @@ async function main() {
     console.log(`  ${resDir.replace(ROOT, "")}/ launcher + splash assets`);
   }
 
-  await logFile(INPUT);
+  await logFile(inputPath);
   await logFile(join(OUT_DIR, "images/app-icon.webp"));
 
   console.log("\nDone. Favicon, PWA, TWA, and og-share images updated from logo.webp.");

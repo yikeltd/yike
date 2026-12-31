@@ -64,7 +64,8 @@ export function ReportListingForm({ propertyId }: { propertyId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-sm font-medium text-danger underline-offset-2 hover:underline"
+        aria-expanded={false}
+        className="min-h-11 text-sm font-medium text-danger underline-offset-2 hover:underline"
       >
         Report this listing
       </button>
@@ -72,22 +73,44 @@ export function ReportListingForm({ propertyId }: { propertyId: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-border p-4">
-      <p className="font-medium text-sm">Report listing</p>
-      <Input name="name" placeholder="Your name (optional)" />
-      <Input name="phone" placeholder="Your phone (optional)" />
-      <Input name="email" type="email" placeholder="Your email (optional)" />
-      <Select name="reason" required defaultValue="">
-        <option value="" disabled>
-          Select reason
-        </option>
-        {REPORT_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {r}
+    <form
+      onSubmit={handleSubmit}
+      role="dialog"
+      aria-labelledby="report-listing-title"
+      className="space-y-3 rounded-xl border border-border p-4"
+    >
+      <p id="report-listing-title" className="font-medium text-sm">
+        Report listing
+      </p>
+      <label className="block text-xs font-semibold text-navy">
+        Your name (optional)
+        <Input name="name" className="mt-1" autoComplete="name" />
+      </label>
+      <label className="block text-xs font-semibold text-navy">
+        Your phone (optional)
+        <Input name="phone" type="tel" className="mt-1" autoComplete="tel" />
+      </label>
+      <label className="block text-xs font-semibold text-navy">
+        Your email (optional)
+        <Input name="email" type="email" className="mt-1" autoComplete="email" />
+      </label>
+      <label className="block text-xs font-semibold text-navy">
+        Reason
+        <Select name="reason" required defaultValue="" className="mt-1">
+          <option value="" disabled>
+            Select reason
           </option>
-        ))}
-      </Select>
-      <Textarea name="message" placeholder="More details (optional)" rows={3} />
+          {REPORT_REASONS.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="block text-xs font-semibold text-navy">
+        More details (optional)
+        <Textarea name="message" rows={3} className="mt-1" />
+      </label>
       <HumanVerifyField onValidChange={setVerifyOk} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">

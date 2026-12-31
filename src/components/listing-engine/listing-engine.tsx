@@ -13,6 +13,7 @@ import {
   photoChecklistStatus,
   resolvePhotoSchemaFromManifest,
   validateValues,
+  valuesToElectronicsPayload,
   valuesToPropertyPayload,
   valuesToVehiclePayload,
   type ListingCategoryId,
@@ -51,6 +52,9 @@ type Props = {
   listingId?: string;
   initialValues?: ListingValues;
   className?: string;
+  /** Server-resolved cap for net-new active listings (omit on edits that stay active). */
+  listingCapacityLimit?: number | null;
+  activeListingCount?: number;
 };
 
 function urlsToPhotoItems(urls: string[]): ListingPhotoItem[] {
@@ -77,6 +81,8 @@ export function ListingEngine({
   listingId,
   initialValues,
   className,
+  listingCapacityLimit = null,
+  activeListingCount = 0,
 }: Props) {
   const router = useRouter();
   const manifest = useMemo(() => getCategoryManifest(categoryId), [categoryId]);
@@ -213,6 +219,19 @@ export function ListingEngine({
     setError(null);
     const mediaUrls = readyMediaUrls(photos);
 
+    const isNetNewListing = !listingId;
+    if (
+      isNetNewListing &&
+      listingCapacityLimit != null &&
+      activeListingCount >= listingCapacityLimit
+    ) {
+      setSaving(false);
+      setError(
+        `You've reached your current limit of ${listingCapacityLimit} active listings. Archive or expire listings before publishing another.`
+      );
+      return;
+    }
+
     try {
       const adapter = manifest.submitAdapter;
       let endpoint = "";
@@ -236,6 +255,9 @@ export function ListingEngine({
               sort_order: p.sort_order,
             })),
         });
+      } else if (adapter === "electronics") {
+        endpoint = "/api/agent/electronics/create";
+        body = valuesToElectronicsPayload(values, { listingId, mediaUrls });
       } else {
         setError("This category cannot be published yet.");
         setSaving(false);

@@ -4,11 +4,11 @@ import {
   mustCompleteSellerVerification,
   SELLER_VERIFY_PATH,
 } from "@/lib/seller-trust";
-import { SmartSellerFlow } from "@/components/agent/smart-seller-flow";
+import { ListingCategoryChooser } from "@/components/agent/listing-category-chooser";
 
 export const metadata = {
   title: "Sell on Yike | List Property & Vehicle",
-  description: "Intelligent listing creator for properties and vehicles on Yike Marketplace.",
+  description: "Choose what to list on Yike Marketplace.",
 };
 
 export default async function ChooseListingTypePage() {
@@ -20,5 +20,5 @@ export default async function ChooseListingTypePage() {
     redirect(SELLER_VERIFY_PATH);
   }
 
-  return <SmartSellerFlow />;
+  return <ListingCategoryChooser />;
 }

@@ -6,6 +6,7 @@ import { expireStaleVerificationReports } from "@/lib/verification/report-expiry
 import { expireDueFeaturedPromotions } from "@/lib/featured-promotions/service";
 import { expireDueAdvertisements } from "@/lib/advertisements/service";
 import { expireDueSubscriptions } from "@/lib/subscriptions/service";
+import { reconcileMarketplaceMonetizationPhase } from "@/lib/monetization/reconcile";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,13 @@ export async function GET(request: Request) {
   const expiredAdvertisements = await expireDueAdvertisements(admin);
   const expiredSubscriptions = await expireDueSubscriptions(admin);
 
+  let monetizationReconcile: { activated: boolean; phase: string } | null = null;
+  try {
+    monetizationReconcile = await reconcileMarketplaceMonetizationPhase(admin);
+  } catch (reconcileErr) {
+    console.error("[cron/listing-operations] monetization reconcile failed", reconcileErr);
+  }
+
   if (expireError) {
     return NextResponse.json(
       { error: expireError.message, trust },
@@ -54,6 +62,7 @@ export async function GET(request: Request) {
     featuredExpiredPromotions: featuredExpiry.expiredPromotions,
     expiredAdvertisements,
     expiredSubscriptions,
+    monetizationReconcile,
     ...trust,
   });
 }

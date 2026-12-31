@@ -36,6 +36,7 @@ import { AgentContactCard } from "./agent-contact-card";
 import { PropertyCard } from "./property-card";
 import { PropertyNegotiationModal } from "./property-negotiation-modal";
 import { openWhatsAppLead, trackLeadAndRedirect } from "@/lib/leads/client";
+import { ListingMessageEnquiry } from "@/components/marketplace/listing-message-enquiry";
 import { useAuth } from "@/components/auth/auth-provider";
 
 const AMENITY_ICONS: Record<string, typeof Zap> = {
@@ -166,6 +167,11 @@ export function PropertyDetailExperience({
     });
     setChatLoading(false);
     if (result.ok && result.redirectUrl) {
+      if (result.leadPersisted === false) {
+        window.alert(
+          "WhatsApp will open, but we could not record this enquiry on Yike. Try again or send a written enquiry below."
+        );
+      }
       openWhatsAppLead(result);
     }
   }
@@ -473,6 +479,14 @@ export function PropertyDetailExperience({
           {/* RIGHT COLUMN (DESKTOP STICKY SIDEBAR) */}
           <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
             <AgentContactCard listing={property} />
+            {agent?.id ? (
+              <ListingMessageEnquiry
+                listingId={property.id}
+                agentId={agent.id}
+                sourcePage={listingAbsoluteUrl(property)}
+                placement="detail_sidebar"
+              />
+            ) : null}
           </div>
 
         </div>

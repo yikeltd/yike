@@ -27,6 +27,7 @@ type CategoryItem = {
 
 function buildCategories(): CategoryItem[] {
   const vehiclesOn = isLaunchFeatureVisible("vehicle_marketplace");
+  const electronicsOn = isLaunchFeatureVisible("electronics_marketplace");
 
   const property: CategoryItem = {
     id: "property",
@@ -49,8 +50,26 @@ function buildCategories(): CategoryItem[] {
     prominence: "primary",
   };
 
+  const electronics: CategoryItem = {
+    id: "electronics",
+    label: "Electronics",
+    description: electronicsOn ? "Phones, laptops & TVs" : "Coming soon",
+    href: "/electronics",
+    icon: Sparkles,
+    tone: electronicsOn ? "live" : "soon",
+    badge: electronicsOn ? undefined : "Soon",
+    prominence: electronicsOn ? "primary" : "secondary",
+  };
+
+  const primaryVerticals = vehiclesOn
+    ? [vehicles, property, electronics]
+    : [property, vehicles, electronics];
+
   return [
-    ...(vehiclesOn ? [vehicles, property] : [property, vehicles]),
+    ...primaryVerticals.map((c) => ({
+      ...c,
+      prominence: "primary" as const,
+    })),
     {
       id: "jobs",
       label: "Jobs",
@@ -67,16 +86,6 @@ function buildCategories(): CategoryItem[] {
       description: "Home help — soon",
       href: "#",
       icon: Wrench,
-      tone: "soon",
-      badge: "Soon",
-      prominence: "secondary",
-    },
-    {
-      id: "electronics",
-      label: "Electronics",
-      description: "Phones & gadgets",
-      href: "#",
-      icon: Sparkles,
       tone: "soon",
       badge: "Soon",
       prominence: "secondary",
@@ -112,7 +121,7 @@ export function HomeCategoryRail({
             Shop by category
           </p>
           <h2 className="text-lg font-bold text-foreground lg:text-xl">
-            Vehicles &amp; Property on Yike
+            Vehicles, Property &amp; Electronics on Yike
           </h2>
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { createClient } from "@/lib/supabase/client";
+import { toggleFavoriteApi } from "@/lib/favorites/client";
 import type { AuthIntent } from "@/lib/auth-intent";
 import { canListProperties } from "@/lib/utils";
 import {
@@ -31,10 +32,7 @@ export async function executeAuthIntent(
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          await supabase.from("favorites").upsert(
-            { user_id: user.id, property_id: intent.listingId },
-            { onConflict: "user_id,property_id", ignoreDuplicates: true }
-          );
+          await toggleFavoriteApi(intent.listingId);
         }
       }
       if (intent.redirectPath) router.push(intent.redirectPath);

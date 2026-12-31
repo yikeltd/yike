@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UNVERIFIED_AGENT_LISTING_LIMIT } from "@/lib/agent-tiers";
+import { formatFreeTierCapacityMessage } from "@/lib/monetization/messages";
+import type { MarketplaceMonetizationPhase } from "@/lib/monetization/constants";
 import type { AccountType, Profile } from "@/types/database";
 import {
   canRequestPhoneOtp,
@@ -36,9 +37,15 @@ const ACCOUNT_TYPES: { id: AccountType; label: string; hint: string }[] = [
 export function BecomeAgentCard({
   profile,
   emailVerified,
+  marketplacePhase,
+  growthFreeCap,
+  monetizedFreeCap,
 }: {
   profile: Profile;
   emailVerified: boolean;
+  marketplacePhase: MarketplaceMonetizationPhase;
+  growthFreeCap: number;
+  monetizedFreeCap: number;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -151,7 +158,7 @@ export function BecomeAgentCard({
             </li>
             <li className="flex gap-2">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" />
-              Up to {UNVERIFIED_AGENT_LISTING_LIMIT} active listings while you grow
+              {formatFreeTierCapacityMessage(marketplacePhase, growthFreeCap, monetizedFreeCap)}
             </li>
           </ul>
           <div className="space-y-2">

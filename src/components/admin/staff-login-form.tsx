@@ -129,6 +129,7 @@ export function StaffLoginForm({ staffApp = false }: Props) {
               width={staffApp ? 72 : 48}
               height={staffApp ? 72 : 48}
               className={staffApp ? "rounded-2xl shadow-lg" : "rounded-xl"}
+              unoptimized
             />
             <h1 className="text-xl font-bold text-white">
               {staffApp ? crewBrand.name : brand.name}

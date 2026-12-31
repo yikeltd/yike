@@ -1,15 +1,22 @@
-const SHELL_CACHE = "yike-shell-v34";
+const SHELL_CACHE = "yike-shell-v37";
 const IMAGE_CACHE = "yike-images-v7";
 const LISTING_CACHE = "yike-listings-v6";
 const CACHE_PREFIX = "yike-";
 
 const SHELL = [
+  "/yike-boot-inline.js",
   "/offline",
+  "/images/brand/yike-mark.webp",
+  "/images/brand/yike-mark-sm.webp",
+  "/images/brand/yike-mark.png",
   "/images/logo.webp",
+  "/images/logo-sm.webp",
   "/manifest.json",
   "/favicon.ico",
   "/apple-touch-icon.png",
+  "/icons/icon-32.png",
   "/icons/android-chrome-192.png",
+  "/icons/android-chrome-512.png",
 ];
 
 const ACTIVE_CACHES = new Set([SHELL_CACHE, IMAGE_CACHE, LISTING_CACHE]);

@@ -74,10 +74,13 @@ export {
 
 export { VEHICLE_CATEGORY_MANIFEST } from "./categories/vehicle";
 export { PROPERTY_CATEGORY_MANIFEST } from "./categories/property";
+export { ELECTRONICS_CATEGORY_MANIFEST } from "./categories/electronics";
 
 export { valuesToVehiclePayload } from "./adapters/vehicle";
 export type { VehiclePayload } from "./adapters/vehicle";
 export { valuesToPropertyPayload } from "./adapters/property";
 export type { PropertyPayload } from "./adapters/property";
+export { valuesToElectronicsPayload } from "./adapters/electronics";
+export type { ElectronicsPayload } from "./adapters/electronics";
 
 export { CATEGORY_REGISTRY, getCategoryManifest, listCategoryIds } from "./registry";

@@ -5,7 +5,7 @@ import { getRecentlyViewed } from "@/lib/recently-viewed";
 import type { RecentSearch } from "@/lib/search-recent";
 import { getRecentSearches } from "@/lib/search-recent";
 import type { SavedSearch } from "@/lib/saved-searches";
-import { getSavedSearches } from "@/lib/saved-searches";
+import { getSavedSearches, SAVED_SEARCH_V2_KEY } from "@/lib/saved-searches";
 
 export const USER_ACTIVITY_META_KEY = "yike_activity";
 
@@ -20,7 +20,7 @@ export type UserActivitySnapshot = {
 const BROWSE_KEY = "yike_browse_prefs";
 const RECENT_SEARCH_KEY = "yike_recent_searches";
 const RECENTLY_VIEWED_KEY = "yike_recently_viewed";
-const SAVED_SEARCH_KEY = "yike_saved_searches";
+const SAVED_SEARCH_KEY = SAVED_SEARCH_V2_KEY;
 
 export function collectLocalActivity(): UserActivitySnapshot {
   return {

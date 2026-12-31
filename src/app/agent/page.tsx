@@ -14,6 +14,11 @@ import { getProfileSocialStats } from "@/lib/social/stats";
 import { getActiveUserSubscription } from "@/lib/subscriptions/service";
 import { getPlanDisplayLabel } from "@/lib/subscriptions/constants";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
+import {
+  getMarketplaceMonetizationPolicy,
+  sellerHasActivePaidSubscription,
+} from "@/lib/monetization/phase-service";
+import { computeSellerDashboardMetrics } from "@/lib/seller-dashboard/metrics";
 
 function subscriptionExpiresInDays(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -53,9 +58,23 @@ export default async function ProfilePage({
 
   const verified = isVerifiedAgentProfile(profile);
   const canList = canListProperties(profile);
-  const limit = getListingLimit(profile);
 
   const admin = tryCreateAdminClient();
+  const policy =
+    admin != null ? await getMarketplaceMonetizationPolicy(admin) : null;
+  const paidSub =
+    admin != null
+      ? await sellerHasActivePaidSubscription(admin, user.id)
+      : { active: false, planCode: null, planActiveListingLimit: null };
+  const limit =
+    policy != null
+      ? getListingLimit(profile, {
+          phase: policy.phase,
+          hasActivePaidSubscription: paidSub.active,
+          planActiveListingLimit: paidSub.planActiveListingLimit,
+          planCode: paidSub.planCode,
+        })
+      : null;
   const [
     { data: listings },
     { count: savedCount },
@@ -67,7 +86,7 @@ export default async function ProfilePage({
       supabase
         .from("properties")
         .select(
-          "status, expires_at, media_urls, listing_health_score, hidden_quality_score, image_quality_score, listing_quality_flags"
+          "status, expires_at, created_at, views_count, media_urls, listing_health_score, hidden_quality_score, image_quality_score, listing_quality_flags"
         )
         .eq("agent_id", user.id),
       supabase
@@ -76,9 +95,9 @@ export default async function ProfilePage({
         .eq("user_id", user.id),
       canList
         ? supabase
-            .from("leads")
+            .from("listing_leads")
             .select("id", { count: "exact", head: true })
-            .eq("agent_id", user.id)
+            .eq("seller_id", user.id)
             .gte("created_at", offsetDaysIso(-30))
         : Promise.resolve({ count: 0 }),
       supabase
@@ -93,6 +112,8 @@ export default async function ProfilePage({
     Property,
     | "status"
     | "expires_at"
+    | "created_at"
+    | "views_count"
     | "media_urls"
     | "listing_health_score"
     | "hidden_quality_score"
@@ -136,6 +157,8 @@ export default async function ProfilePage({
         )
       : null;
 
+  const sellerMetrics = computeSellerDashboardMetrics(rows, leadsCount ?? 0);
+
   return (
     <ProfilePageClient
       profile={profile}
@@ -153,6 +176,7 @@ export default async function ProfilePage({
       rentedCount={rentedCount}
       soldCount={soldCount}
       leadsCount={leadsCount ?? 0}
+      sellerMetrics={sellerMetrics}
       missingPhotosCount={missingPhotosCount}
       incompleteListingsCount={incompleteListingsCount}
       lowQualityListingsCount={lowQualityListingsCount}

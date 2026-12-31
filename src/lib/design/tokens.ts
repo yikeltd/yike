@@ -1,3 +1,10 @@
+import {
+  BRAND_MARK_PNG,
+  BRAND_MARK_SM_WEBP,
+  BRAND_MARK_WEBP,
+  brandImagePath,
+} from "@/lib/brand-assets";
+
 /** Yike.ng design tokens — locked brand palette + 2026 hierarchy system */
 export const colors = {
   navy: "#031B4E",
@@ -50,21 +57,21 @@ export const brand = {
   name: "Yike",
   domain: "yike.ng",
   tagline: "Nigeria's trusted marketplace for property and vehicles.",
-  logo: "/images/logo.webp",
-  logoSm: "/images/logo.webp",
-  logoFallback: "/images/logo.webp",
+  logo: brandImagePath(BRAND_MARK_WEBP),
+  logoSm: brandImagePath(BRAND_MARK_SM_WEBP),
+  logoFallback: brandImagePath(BRAND_MARK_PNG),
 } as const;
 
 /** Yike Crew — internal ops app, using the same Yike mark for brand consistency. */
 export const crewBrand = {
   name: "Yike Crew",
   shortName: "Yike Crew",
-  logo: "/images/logo.webp",
-  logoSm: "/images/logo.webp",
-  icon192: "/images/logo-sm.webp",
-  icon512: "/images/logo.webp",
-  icon192Png: "/icons/android-chrome-192.png",
-  icon512Png: "/icons/android-chrome-512.png",
+  logo: brandImagePath(BRAND_MARK_WEBP),
+  logoSm: brandImagePath(BRAND_MARK_SM_WEBP),
+  icon192: brandImagePath(BRAND_MARK_SM_WEBP),
+  icon512: brandImagePath(BRAND_MARK_WEBP),
+  icon192Png: brandImagePath("/icons/android-chrome-192.png"),
+  icon512Png: brandImagePath("/icons/android-chrome-512.png"),
 } as const;
 
 /** Semantic listing badge variants (presentation only). */

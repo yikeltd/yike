@@ -9,13 +9,17 @@ import { StatusBadge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
 import { parseAdminPage } from "@/lib/admin/pagination";
 import { canPermanentlyDeleteListing } from "@/lib/admin/listing-delete";
-import { propertyPath } from "@/lib/property-url";
+import { listingPath } from "@/lib/marketplace/listing-path";
 import type { Property, Profile } from "@/types/database";
 import Link from "next/link";
 import Image from "next/image";
 import { SampleBulkPurgeButton } from "@/components/admin/sample-bulk-purge-button";
 import { isSampleListing } from "@/lib/mock-listings";
 import { cn } from "@/lib/utils";
+import {
+  lexVerticalAssetFilter,
+  parseLexListingVertical,
+} from "@/lib/admin/lex-listing-vertical";
 
 /** Slim projection for moderation queue — avoid `*` media_items / jsonb bloat. */
 const LISTINGS_QUEUE_SELECT = `
@@ -58,12 +62,7 @@ export default async function AdminListingsPage({
     redirect(adminListingsPath("pending"));
   }
   const status = sp.status;
-  const vertical =
-    sp.vertical === "vehicle"
-      ? "vehicle"
-      : sp.vertical === "property"
-        ? "property"
-        : "all";
+  const vertical = parseLexListingVertical(sp.vertical);
   const { page, from, to } = parseAdminPage(sp);
 
   let listings: QueueListing[] = [];
@@ -80,10 +79,9 @@ export default async function AdminListingsPage({
       .range(from, to);
 
     if (sp.agent) query = query.eq("agent_id", sp.agent);
-    if (vertical === "vehicle") query = query.eq("asset_type", "VEHICLE");
-    if (vertical === "property") {
-      query = query.or("asset_type.eq.PROPERTY,asset_type.is.null");
-    }
+    const assetFilter = lexVerticalAssetFilter(vertical);
+    if (assetFilter?.eq) query = query.eq("asset_type", assetFilter.eq);
+    if (assetFilter?.or) query = query.or(assetFilter.or);
 
     const { data, count, error } = await query;
     if (error) {
@@ -117,6 +115,7 @@ export default async function AdminListingsPage({
               ["all", "All"],
               ["property", "Property"],
               ["vehicle", "Vehicles"],
+              ["electronics", "Electronics"],
             ] as const
           ).map(([key, label]) => (
             <Link
@@ -185,7 +184,7 @@ export default async function AdminListingsPage({
               <tbody>
                 {listings.map((p) => {
                   const thumb = Array.isArray(p.media_urls) ? p.media_urls[0] : undefined;
-                  const pubPath = propertyPath(p);
+                  const pubPath = listingPath(p);
                   const sample = isSampleListing(p);
                   return (
                     <tr

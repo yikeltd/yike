@@ -41,16 +41,30 @@ export function TrustPassportExperience({
   const score = passport.trustScore;
   const level = passport.trustLevel;
 
-  const timelineSteps = [
-    { title: "NIN Identity Verified", date: "Jul 2026", done: true },
-    { title: "CAC Business Registration", date: "Jul 2026", done: true },
-    { title: "Physical Field Inspection", date: "Jul 2026", done: true },
-    { title: "Yike Auto Escrow Active", date: "Live", done: true },
-  ];
+  const verifiedSteps = passport.verifications
+    .filter((v) => v.status === "verified")
+    .map((v) => ({
+      title: v.verificationType.replace(/_/g, " "),
+      date: v.verifiedAt ? new Date(v.verifiedAt).toLocaleDateString() : "—",
+    }));
+
+  const hasVerifiedCredentials = passport.badges.length > 0 || verifiedSteps.length > 0;
+  const phoneVerified = passport.verifications.some(
+    (v) => v.verificationType === "phone" && v.status === "verified"
+  );
+  const emailVerified = passport.verifications.some(
+    (v) => v.verificationType === "email" && v.status === "verified"
+  );
 
   return (
     <div className="min-h-[100dvh] bg-[#f7f9fc] dark:bg-[#021433] text-navy dark:text-white pb-20 select-none">
-      
+      {passport.isMarketplacePreview ? (
+        <p className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs font-semibold text-amber-950">
+          Trust Passport preview — scores and badges show only verified platform records. Escrow and
+          automated inspections are not live on marketplace MVP.
+        </p>
+      ) : null}
+
       {/* TOP BAR */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-navy/10 dark:border-white/10 bg-[#031B4E] px-4 py-3 text-white shadow-md">
         <Link
@@ -98,26 +112,34 @@ export function TrustPassportExperience({
                   <h2 className="text-xl sm:text-2xl font-black text-navy dark:text-white leading-tight">
                     {passport.fullName}
                   </h2>
-                  <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-3 py-0.5 text-xs font-extrabold flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Verified Merchant
-                  </span>
+                  {hasVerifiedCredentials ? (
+                    <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-3 py-0.5 text-xs font-extrabold flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Verified credentials on file
+                    </span>
+                  ) : null}
                 </div>
 
                 <p className="text-xs font-semibold text-navy/60 dark:text-white/60 mt-1 capitalize">
                   {passport.profileType} Merchant · Member since {passport.memberSince}
                 </p>
 
-                <div className="flex flex-wrap gap-3 text-xs font-bold text-navy/70 dark:text-white/70 mt-2">
-                  <span className="flex items-center gap-1">
-                    <Phone className="h-3.5 w-3.5 text-gold" />
-                    Verified Phone
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Mail className="h-3.5 w-3.5 text-gold" />
-                    Verified Email
-                  </span>
-                </div>
+                {(phoneVerified || emailVerified) && (
+                  <div className="flex flex-wrap gap-3 text-xs font-bold text-navy/70 dark:text-white/70 mt-2">
+                    {phoneVerified ? (
+                      <span className="flex items-center gap-1">
+                        <Phone className="h-3.5 w-3.5 text-gold" />
+                        Verified phone
+                      </span>
+                    ) : null}
+                    {emailVerified ? (
+                      <span className="flex items-center gap-1">
+                        <Mail className="h-3.5 w-3.5 text-gold" />
+                        Verified email
+                      </span>
+                    ) : null}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -137,8 +159,12 @@ export function TrustPassportExperience({
                 onClick={() => setModalOpen(true)}
                 className="flex items-center gap-1 rounded-2xl bg-gold text-navy px-3.5 py-2 text-xs font-black shadow-md hover:bg-gold-light"
               >
-                <span className="text-base">{score}</span>
-                <span className="text-[10px]">/ 100</span>
+                <span className="text-base">
+                  {passport.isMarketplacePreview && score <= 0 ? "—" : score}
+                </span>
+                <span className="text-[10px]">
+                  {passport.isMarketplacePreview && score <= 0 ? "" : "/ 100"}
+                </span>
                 <Info className="h-3.5 w-3.5 ml-1" />
               </button>
             </div>
@@ -168,19 +194,23 @@ export function TrustPassportExperience({
               Verification Timeline Progress
             </h3>
 
-            <div className="relative space-y-4 before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-500/30">
-              {timelineSteps.map((step, idx) => (
-                <div key={idx} className="relative flex items-center gap-3 pl-8">
-                  <span className="absolute left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[9px] font-black">
-                    ✓
-                  </span>
-                  <div>
-                    <p className="text-xs font-black text-navy dark:text-white">{step.title}</p>
-                    <p className="text-[10px] font-semibold text-navy/50 dark:text-white/50">{step.date}</p>
+            {verifiedSteps.length > 0 ? (
+              <div className="relative space-y-4 before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-500/30">
+                {verifiedSteps.map((step, idx) => (
+                  <div key={idx} className="relative flex items-center gap-3 pl-8">
+                    <span className="absolute left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[9px] font-black">
+                      ✓
+                    </span>
+                    <div>
+                      <p className="text-xs font-black text-navy dark:text-white capitalize">{step.title}</p>
+                      <p className="text-[10px] font-semibold text-navy/50 dark:text-white/50">{step.date}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted">No verifications recorded yet for this profile.</p>
+            )}
           </div>
 
           {/* RIGHT: REPUTATION METRICS */}
@@ -208,7 +238,11 @@ export function TrustPassportExperience({
 
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
                 <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">Buyer Rating</span>
-                <span className="text-lg font-black text-gold-dark dark:text-gold mt-0.5 block">{reputation.averageRating.toFixed(1)} ★</span>
+                <span className="text-lg font-black text-gold-dark dark:text-gold mt-0.5 block">
+                  {reputation.buyerReviewsCount + reputation.sellerReviewsCount > 0
+                    ? `${reputation.averageRating.toFixed(1)} ★`
+                    : "—"}
+                </span>
               </div>
             </div>
           </div>
@@ -219,7 +253,7 @@ export function TrustPassportExperience({
         {userListings.length > 0 && (
           <div className="space-y-3 pt-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-navy dark:text-white">
-              Active Verified Inventory ({userListings.length})
+              Active listings ({userListings.length})
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {userListings.map((p) => (

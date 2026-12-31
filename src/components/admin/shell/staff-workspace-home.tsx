@@ -59,6 +59,7 @@ export function StaffWorkspaceHome({ role, displayName }: Props) {
           width={48}
           height={48}
           className="shrink-0 rounded-xl"
+          unoptimized
         />
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { PropertyFeed } from "@/components/property/property-feed";
 import {
-  getPublicProperties,
+  getPublicPropertiesPaginated,
   getPublicPropertiesStrict,
   parseSearchParams,
   type PropertySearchParams,
@@ -30,6 +31,7 @@ import {
   PROPERTY_QUICK_FILTERS,
 } from "@/components/marketplace/experience";
 import { withEmptyInventoryDemoFixtures } from "@/lib/demo-ui-fixtures";
+import type { Property } from "@/types/database";
 import { HeaderUniversalSearch } from "@/components/search/header-universal-search";
 import { SearchClientChrome } from "@/components/search/search-client-chrome";
 
@@ -60,6 +62,17 @@ export default async function SearchPage({
 }) {
   const rawParams = await searchParams;
   const params = parseSearchParams(rawParams);
+  const page = Math.max(
+    1,
+    Number(
+      typeof rawParams.page === "string"
+        ? rawParams.page
+        : Array.isArray(rawParams.page)
+          ? rawParams.page[0]
+          : "1"
+    ) || 1
+  );
+  const PAGE_SIZE = 24;
   const nearbyFlag =
     (typeof rawParams.nearby === "string" && rawParams.nearby === "1") ||
     (Array.isArray(rawParams.nearby) && rawParams.nearby[0] === "1");
@@ -77,29 +90,55 @@ export default async function SearchPage({
   }
 
   let exactCount = 0;
-  let feedItems: Awaited<ReturnType<typeof getPublicProperties>> = [];
-  let nearbyItems: Awaited<ReturnType<typeof getPublicProperties>> = [];
+  let totalPages = 1;
+  let feedItems: Property[] = [];
+  let nearbyItems: Property[] = [];
   let isDemo = false;
 
-  if (hasQuery) {
-    const bundle = await resolveSearchResults(
-      getPublicPropertiesStrict,
+  if (hasQuery && page === 1) {
+    const paginated = await getPublicPropertiesPaginated(
       preloadParams,
-      24
+      1,
+      PAGE_SIZE
     );
-    exactCount = bundle.exact.length;
-    feedItems = bundle.exact;
-    nearbyItems = bundle.nearby;
+    exactCount = paginated.total;
+    feedItems = paginated.items;
+    totalPages = Math.max(1, Math.ceil(exactCount / PAGE_SIZE));
+    if (feedItems.length === 0) {
+      const bundle = await resolveSearchResults(
+        getPublicPropertiesStrict,
+        preloadParams,
+        PAGE_SIZE
+      );
+      nearbyItems = bundle.nearby;
+    }
+    isDemo =
+      feedItems.length > 0 && feedItems.every((p) => isDemoProperty(p.id));
+  } else if (hasQuery) {
+    const paginated = await getPublicPropertiesPaginated(
+      preloadParams,
+      page,
+      PAGE_SIZE
+    );
+    feedItems = paginated.items;
+    exactCount = paginated.total;
+    totalPages = Math.max(1, Math.ceil(exactCount / PAGE_SIZE));
     isDemo =
       feedItems.length > 0 && feedItems.every((p) => isDemoProperty(p.id));
   } else {
-    feedItems = await getPublicProperties(preloadParams, 24);
-    exactCount = feedItems.length;
+    const paginated = await getPublicPropertiesPaginated(
+      preloadParams,
+      page,
+      PAGE_SIZE
+    );
+    feedItems = paginated.items;
+    exactCount = paginated.total;
+    totalPages = Math.max(1, Math.ceil(exactCount / PAGE_SIZE));
     isDemo =
       feedItems.length > 0 && feedItems.every((p) => isDemoProperty(p.id));
   }
 
-  if (!hasQuery && feedItems.length === 0) {
+  if (!hasQuery && page === 1 && feedItems.length === 0) {
     const demo = withEmptyInventoryDemoFixtures([], "property", 24);
     if (demo.isDemo) {
       feedItems = demo.items;
@@ -131,8 +170,18 @@ export default async function SearchPage({
   const currentHref = qs.toString() ? `/search?${qs.toString()}` : undefined;
 
   const emptyCopy = buildSearchEmptyCopy(preloadParams);
-  const showingNearby = hasQuery && exactCount === 0 && nearbyItems.length > 0;
+  const showingNearby =
+    hasQuery && page === 1 && exactCount === 0 && nearbyItems.length > 0;
   const activeItems = feedItems.length > 0 ? feedItems : nearbyItems;
+  const pageSafe = Math.min(page, totalPages);
+
+  function searchPageHref(p: number) {
+    const next = new URLSearchParams(qs);
+    if (p > 1) next.set("page", String(p));
+    else next.delete("page");
+    const s = next.toString();
+    return s ? `/search?${s}` : "/search";
+  }
 
   return (
     <div className="search-hub-canvas min-h-[100dvh] bg-[#f7f8fb] lg:pb-8">
@@ -191,6 +240,34 @@ export default async function SearchPage({
                 showLatestHref="/search"
               />
             )}
+
+            {feedItems.length > 0 && totalPages > 1 ? (
+              <nav
+                className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-6"
+                aria-label="Property search pagination"
+              >
+                {pageSafe > 1 ? (
+                  <Link
+                    href={searchPageHref(pageSafe - 1)}
+                    className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-semibold text-navy"
+                  >
+                    Previous
+                  </Link>
+                ) : null}
+                <span className="text-sm text-muted">
+                  Page {pageSafe} of {totalPages}
+                  {exactCount > 0 ? ` · ${exactCount} listings` : ""}
+                </span>
+                {pageSafe < totalPages ? (
+                  <Link
+                    href={searchPageHref(pageSafe + 1)}
+                    className="rounded-xl border border-navy/15 px-3 py-2 text-sm font-semibold text-navy"
+                  >
+                    Next
+                  </Link>
+                ) : null}
+              </nav>
+            ) : null}
 
             <div className="mt-6 space-y-4">
               <AdminPromoSlot placement="search_page" variant="inline" />

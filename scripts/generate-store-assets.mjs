@@ -10,7 +10,8 @@ import { logoMarkPngBuffer } from "./lib/logo-splash-mark.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
-const LOGO = join(ROOT, "public/images/logo.webp");
+const LOGO = join(ROOT, "public/images/logo-master.png");
+const LOGO_FALLBACK = join(ROOT, "public/images/logo.webp");
 const OUT = join(ROOT, "public/store");
 const SPLASH_OUT = join(ROOT, "public/splash");
 
@@ -74,13 +75,23 @@ function splashSvg(w, h) {
 </svg>`);
 }
 
-async function compositeLogo(basePipeline, logoSize, left, top) {
-  const logo = await logoMarkPngBuffer(LOGO, logoSize);
+async function compositeLogo(basePipeline, logoSize, left, top, source) {
+  const logo = await logoMarkPngBuffer(source, logoSize);
   return basePipeline.composite([{ input: logo, left, top }]);
 }
 
+async function resolveLogoSource() {
+  try {
+    await import("fs/promises").then((fs) => fs.stat(LOGO));
+    return LOGO;
+  } catch {
+    return LOGO_FALLBACK;
+  }
+}
+
 async function main() {
-  console.log("Generating store assets…\n");
+  const logoSource = await resolveLogoSource();
+  console.log(`Generating store assets from ${logoSource.replace(ROOT, "")}…\n`);
   await mkdir(OUT, { recursive: true });
   await mkdir(SPLASH_OUT, { recursive: true });
 
@@ -89,7 +100,7 @@ async function main() {
 
   for (const shot of SCREENSHOTS) {
     let pipeline = sharp(screenshotSvg(shot.title, shot.subtitle, phoneW, phoneH));
-    pipeline = await compositeLogo(pipeline, 200, (phoneW - 200) / 2, 420);
+    pipeline = await compositeLogo(pipeline, 200, (phoneW - 200) / 2, 420, logoSource);
     await pipeline.png().toFile(join(OUT, shot.file));
     console.log(`  store/${shot.file}`);
   }
@@ -107,7 +118,8 @@ async function main() {
       pipeline,
       logoSize,
       Math.round((w - logoSize) / 2),
-      Math.round(h * 0.38)
+      Math.round(h * 0.38),
+      logoSource,
     );
     await pipeline.png().toFile(join(SPLASH_OUT, name));
     console.log(`  splash/${name}`);
@@ -130,7 +142,7 @@ async function main() {
   <text x="80" y="340" font-family="system-ui,sans-serif" font-size="22" fill="${GOLD}">Swipe · Search · WhatsApp agents</text>
 </svg>`)
   );
-  feature = await compositeLogo(feature, 120, featureW - 200, 190);
+  feature = await compositeLogo(feature, 120, featureW - 200, 190, logoSource);
   await feature.png().toFile(join(OUT, "feature-graphic-1024x500.png"));
   console.log("  store/feature-graphic-1024x500.png");
 

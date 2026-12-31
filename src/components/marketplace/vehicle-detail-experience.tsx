@@ -23,7 +23,6 @@ import {
   Lock,
   MessageCircle,
   TrendingUp,
-  Award,
   Wrench,
   CheckCircle2,
   AlertTriangle,
@@ -43,6 +42,7 @@ import { VehicleGalleryModal } from "./vehicle-gallery-modal";
 import { BookVehicleInspectionModal } from "./book-vehicle-inspection-modal";
 import { PropertyCard } from "@/components/property/property-card";
 import { openWhatsAppLead, trackLeadAndRedirect } from "@/lib/leads/client";
+import { ListingMessageEnquiry } from "@/components/marketplace/listing-message-enquiry";
 import { useAuth } from "@/components/auth/auth-provider";
 
 function formatNaira(n: number) {
@@ -85,11 +85,12 @@ export function VehicleDetailExperience({
   const monthlyRepayment = Math.round(totalLoanWithInterest / loanMonths);
 
   const agent = vehicle.agent;
-  const verified =
-    vehicle.is_verified_listing || (agent ? isVerifiedAgent(agent) : false);
+  const listingVerified =
+    vehicle.yike_verified || vehicle.is_verified_listing;
+  const sellerVerified = agent ? isVerifiedAgent(agent) : false;
 
   const isDealer = agent?.account_type === "dealer" || Boolean(agent?.company_name);
-  const sellerName = agent?.company_name || agent?.full_name || "Verified Automotive Dealer";
+  const sellerName = agent?.company_name || agent?.full_name || "Seller";
   const sellerAvatar = agent?.avatar_url;
 
   const cleanLocation = [vehicle.area, vehicle.city, vehicle.state]
@@ -102,32 +103,80 @@ export function VehicleDetailExperience({
     photos[0] ||
     "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=1200&q=80&fit=crop";
 
+  const missing = "Not specified";
   const vehicleHighlights = [
-    { label: "Year", value: vehicle.year ? String(vehicle.year) : "2020", icon: Calendar },
-    { label: "Mileage", value: vehicle.mileage != null ? `${Number(vehicle.mileage).toLocaleString()} km` : "45,000 km", icon: Gauge },
-    { label: "Transmission", value: vehicle.transmission ? vehicle.transmission.replace(/_/g, " ") : "Automatic", icon: Settings2 },
-    { label: "Fuel Type", value: vehicle.fuel_type ? vehicle.fuel_type.toUpperCase() : "Petrol", icon: Fuel },
+    { label: "Year", value: vehicle.year ? String(vehicle.year) : missing, icon: Calendar },
+    {
+      label: "Mileage",
+      value:
+        vehicle.mileage != null
+          ? `${Number(vehicle.mileage).toLocaleString()} km`
+          : missing,
+      icon: Gauge,
+    },
+    {
+      label: "Transmission",
+      value: vehicle.transmission ? vehicle.transmission.replace(/_/g, " ") : missing,
+      icon: Settings2,
+    },
+    {
+      label: "Fuel Type",
+      value: vehicle.fuel_type ? vehicle.fuel_type.toUpperCase() : missing,
+      icon: Fuel,
+    },
   ];
 
   const extrasObj = (vehicle.extras as Record<string, unknown> | null) || {};
 
   const vehicleSpecs = [
-    { label: "Condition", value: vehicle.vehicle_condition ? vehicle.vehicle_condition.replace(/_/g, " ") : "Foreign Used (Tokunbo)" },
-    { label: "Engine", value: vehicle.engine ? String(vehicle.engine) : (extrasObj.engine as string) || "2.5L 4-Cylinder" },
-    { label: "Drivetrain", value: vehicle.drivetrain ? String(vehicle.drivetrain) : (extrasObj.drivetrain as string) || "Front Wheel Drive (FWD)" },
-    { label: "Registration Status", value: vehicle.registration_status ? vehicle.registration_status.replace(/_/g, " ") : "Customs Cleared & Registered" },
-    { label: "Exterior Color", value: vehicle.exterior_color ? vehicle.exterior_color : "Silver / Metallic" },
-    { label: "Interior Color", value: vehicle.interior_color ? vehicle.interior_color : "Black Leather" },
+    {
+      label: "Condition",
+      value: vehicle.vehicle_condition
+        ? vehicle.vehicle_condition.replace(/_/g, " ")
+        : missing,
+    },
+    {
+      label: "Engine",
+      value: vehicle.engine
+        ? String(vehicle.engine)
+        : (extrasObj.engine as string) || missing,
+    },
+    {
+      label: "Drivetrain",
+      value: vehicle.drivetrain
+        ? String(vehicle.drivetrain)
+        : (extrasObj.drivetrain as string) || missing,
+    },
+    {
+      label: "Registration Status",
+      value: vehicle.registration_status
+        ? vehicle.registration_status.replace(/_/g, " ")
+        : missing,
+    },
+    {
+      label: "Exterior Color",
+      value: vehicle.exterior_color ? vehicle.exterior_color : missing,
+    },
+    {
+      label: "Interior Color",
+      value: vehicle.interior_color ? vehicle.interior_color : missing,
+    },
   ];
 
-  const inspectionChecklist = [
-    { system: "Engine & Compression", status: "PASSED", note: "Clean oil check, zero smoke, compression 175 PSI" },
-    { system: "Transmission & Gearbox", status: "PASSED", note: "Smooth gear transition, zero delay" },
-    { system: "OBD2 Computer Diagnostics", status: "PASSED", note: "Zero active error codes logged" },
-    { system: "Suspension & Brakes", status: "PASSED", note: "Brake pads >80% life, zero strut leakage" },
-    { system: "Air Conditioning", status: "PASSED", note: "Chilling AC, compressor operational" },
-    { system: "Chassis & Flood Check", status: "PASSED", note: "Zero frame damage or saltwater rust" },
-  ];
+  const sellerVin =
+    typeof extrasObj.vin === "string" && extrasObj.vin.trim().length > 0
+      ? extrasObj.vin.trim()
+      : null;
+  const vinVerified = Boolean(extrasObj.vin_verified);
+  const inspectionVerified = Boolean(extrasObj.inspection_passed);
+  const historyVerified = Boolean(
+    extrasObj.accident_free_verified || extrasObj.history_report_verified
+  );
+  const inspectionChecklist = Array.isArray(extrasObj.inspection_checklist)
+    ? (extrasObj.inspection_checklist as Array<{ system?: string; note?: string }>).filter(
+        (row) => row && typeof row.system === "string"
+      )
+    : [];
 
   async function handleWhatsAppLead() {
     if (!agent?.id) return;
@@ -153,6 +202,11 @@ export function VehicleDetailExperience({
     });
     setChatLoading(false);
     if (result.ok && result.redirectUrl) {
+      if (result.leadPersisted === false) {
+        window.alert(
+          "WhatsApp will open, but we could not record this enquiry on Yike. Try again or send a written enquiry below."
+        );
+      }
       openWhatsAppLead(result);
     }
   }
@@ -228,12 +282,23 @@ export function VehicleDetailExperience({
                 <span className="rounded-xl bg-[#031B4E]/90 px-3 py-1 text-[11px] font-black uppercase text-gold backdrop-blur-md shadow-sm border border-white/10">
                   {vehicle.vehicle_condition ? vehicle.vehicle_condition.replace(/_/g, " ") : "Foreign Used"}
                 </span>
-                {verified && (
-                  <span className="flex items-center gap-1 rounded-xl bg-emerald-600/90 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md shadow-sm">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Verified Vehicle
+                {listingVerified ? (
+                  <span
+                    className="flex items-center gap-1 rounded-xl bg-emerald-600/90 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md shadow-sm"
+                    title="This listing was verified by Yike"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                    Listing verified
                   </span>
-                )}
+                ) : sellerVerified ? (
+                  <span
+                    className="flex items-center gap-1 rounded-xl bg-[#031B4E]/90 px-3 py-1 text-[11px] font-bold text-gold backdrop-blur-md shadow-sm"
+                    title="Verified seller — not a vehicle inspection"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                    Verified seller
+                  </span>
+                ) : null}
               </div>
 
               {/* Photo Counter Pill & Fullscreen Trigger */}
@@ -327,52 +392,85 @@ export function VehicleDetailExperience({
               <VehicleTrustIndicators vehicle={vehicle} className="pt-2 border-t border-slate-100 dark:border-white/10" />
             </div>
 
-            {/* 3. VIN VERIFICATION & HISTORY REPORT BLOCK */}
+            {/* 3. VIN & HISTORY — seller info vs verified records */}
             <div className="rounded-3xl border border-navy/10 dark:border-white/10 bg-white dark:bg-navy p-5 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-navy/70 dark:text-white/70 flex items-center gap-1.5">
                   <FileCheck className="h-4 w-4 text-gold" />
-                  VIN & Vehicle History Report
+                  VIN & vehicle history
                 </h3>
-                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-extrabold">
-                  Verified Clean Title
-                </span>
+                {vinVerified || historyVerified ? (
+                  <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-extrabold">
+                    Verification on file
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-slate-100 dark:bg-white/10 text-navy/70 dark:text-white/70 px-2.5 py-0.5 text-[10px] font-extrabold">
+                    Seller information — not independently verified
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">Chassis VIN</span>
+                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">
+                    Chassis VIN
+                  </span>
                   <span className="text-xs font-black text-navy dark:text-white font-mono mt-0.5 block truncate">
-                    {(extrasObj.vin as string) || "JT2BF18K9034****"}
+                    {sellerVin ?? "Not provided by seller"}
                   </span>
+                  {sellerVin && !vinVerified ? (
+                    <span className="text-[10px] text-navy/50 dark:text-white/50 mt-1 block">
+                      Provided by seller — not verified by Yike
+                    </span>
+                  ) : null}
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">Accident Record</span>
-                  <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Zero Accidents
+                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">
+                    Accident record
                   </span>
+                  {historyVerified ? (
+                    <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Reviewed in verification record
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-navy/60 dark:text-white/60 mt-0.5 flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3 text-amber-600" />
+                      Not available — ask seller & inspect in person
+                    </span>
+                  )}
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10">
-                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">Flood Damage</span>
-                  <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Clean / No Flood
+                  <span className="text-[10px] font-semibold text-navy/50 dark:text-white/50 block">
+                    Flood / salvage history
                   </span>
+                  {historyVerified ? (
+                    <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Reviewed in verification record
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-navy/60 dark:text-white/60 mt-0.5 flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3 text-amber-600" />
+                      Not verified by Yike
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* 4. 150-POINT INSPECTION BREAKDOWN */}
+            {/* 4. INSPECTION — only when a real report exists */}
             <div className="rounded-3xl border border-navy/10 dark:border-white/10 bg-white dark:bg-navy p-5 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-wider text-navy/70 dark:text-white/70 flex items-center gap-1.5">
                     <Wrench className="h-4 w-4 text-gold" />
-                    150-Point Mechanic Inspection
+                    Professional inspection
                   </h3>
                   <p className="text-[10px] font-semibold text-navy/50 dark:text-white/50 mt-0.5">
-                    Audited walkthrough by Yike Accredited Auto Technicians
+                    {inspectionVerified
+                      ? "Summary from a Yike inspection record linked to this listing."
+                      : "No Yike inspection report on file yet. You can request a walkthrough with the seller."}
                   </p>
                 </div>
                 <button
@@ -380,24 +478,38 @@ export function VehicleDetailExperience({
                   onClick={() => setInspectionModalMode("inspection")}
                   className="rounded-xl bg-[#031B4E] text-white dark:bg-gold dark:text-navy px-3 py-1.5 text-xs font-bold hover:opacity-90"
                 >
-                  Book Walkthrough
+                  Request inspection
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {inspectionChecklist.map((item, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 text-xs"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-black text-navy dark:text-white">{item.system}</p>
-                      <p className="text-[10px] text-navy/60 dark:text-white/60 mt-0.5">{item.note}</p>
+              {inspectionVerified && inspectionChecklist.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {inspectionChecklist.map((item, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 text-xs"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-black text-navy dark:text-white">{item.system}</p>
+                        {item.note ? (
+                          <p className="text-[10px] text-navy/60 dark:text-white/60 mt-0.5">
+                            {item.note}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : inspectionVerified ? (
+                <p className="text-xs text-navy/70 dark:text-white/70 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 p-3">
+                  An inspection record is linked to this listing. Ask the seller for the full report before you pay.
+                </p>
+              ) : (
+                <p className="text-xs text-navy/70 dark:text-white/70 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 p-3">
+                  Condition details in this listing come from the seller unless a verification badge is shown above.
+                </p>
+              )}
             </div>
 
             {/* 5. AUTOMOTIVE FINANCE ESTIMATOR */}
@@ -554,12 +666,20 @@ export function VehicleDetailExperience({
                   <div>
                     <h3 className="text-base font-black text-navy dark:text-white">{sellerName}</h3>
                     <p className="text-xs font-semibold text-navy/60 dark:text-white/60 mt-0.5">
-                      {isDealer ? "Verified Auto Showroom" : "Verified Vehicle Owner"}
+                      {sellerVerified
+                        ? isDealer
+                          ? "Verified auto seller"
+                          : "Verified seller"
+                        : isDealer
+                          ? "Auto seller"
+                          : "Private seller"}
                     </p>
-                    <div className="flex items-center gap-2 text-[11px] font-bold text-gold-dark dark:text-gold mt-1">
-                      <Award className="h-3.5 w-3.5" />
-                      <span>4.9 ★ Dealer Score</span>
-                    </div>
+                    {sellerVerified ? (
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mt-1">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>Verified on Yike</span>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -596,6 +716,16 @@ export function VehicleDetailExperience({
                 </div>
               </div>
             </div>
+            {agent?.id ? (
+              <ListingMessageEnquiry
+                listingId={vehicle.id}
+                agentId={agent.id}
+                sourcePage={
+                  vehicle.slug ? `/vehicles/${vehicle.slug}` : `/vehicles/${vehicle.id}`
+                }
+                placement="detail_sidebar"
+              />
+            ) : null}
           </div>
 
         </div>

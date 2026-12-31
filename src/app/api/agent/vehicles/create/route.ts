@@ -3,7 +3,8 @@ import { getSession, isEmailVerified } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isLaunchFeatureVisible } from "@/lib/launch-mode";
-import { getListingLimit, isAgentRole } from "@/lib/agent-tiers";
+import { isAgentRole } from "@/lib/agent-tiers";
+import { precheckNewActiveListing } from "@/lib/monetization/listing-precheck";
 import {
   assertCanCreateListing,
   ensurePendingManualSellerVerification,
@@ -125,7 +126,7 @@ export async function POST(request: Request) {
   const { data: profile, error: profileError } = await admin
     .from("profiles")
     .select(
-      "role, email_verified, phone_verified, phone_verified_at, is_banned, listing_limit, subscription_plan_code, starter_plan_started_at, created_at, whatsapp, phone, email, full_name, verification_status, verified_badge, account_status, profile_status, whatsapp_verified_at, whatsapp_verification_status, date_of_birth, residential_address, office_address, residential_state, seller_profile_completed_at, verification_submitted_at",
+      `role, email_verified, phone_verified, phone_verified_at, is_banned, listing_limit, listing_limit_reason, subscription_plan_code, starter_plan_started_at, created_at, whatsapp, phone, email, full_name, verification_status, verified_badge, account_status, profile_status, whatsapp_verified_at, whatsapp_verification_status, date_of_birth, residential_address, office_address, residential_state, seller_profile_completed_at, verification_submitted_at`,
     )
     .eq("id", user.id)
     .single();
@@ -233,19 +234,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, listing: data });
   }
 
-  const limit = getListingLimit(profile);
-  const nowIso = new Date().toISOString();
-  const { count: activeCount } = await supabase
-    .from("properties")
-    .select("id", { count: "exact", head: true })
-    .eq("agent_id", user.id)
-    .in("status", ACTIVE_LISTING_STATUSES)
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
-
-  if (limit !== null && (activeCount ?? 0) >= limit) {
+  const capacityGate = await precheckNewActiveListing(admin, user.id, profile);
+  if (!capacityGate.ok) {
     return NextResponse.json(
-      { error: "You have reached your active listing limit." },
-      { status: 400 },
+      { error: capacityGate.message },
+      { status: capacityGate.httpStatus },
     );
   }
 

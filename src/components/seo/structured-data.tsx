@@ -7,6 +7,7 @@ import {
   YIKE_SUPPORT_WHATSAPP,
 } from "@/lib/constants";
 import { ORG_ID, WEBSITE_ID } from "@/lib/seo/schema-ids";
+import { BRAND_MARK_WEBP, brandAsset } from "@/lib/brand-assets";
 
 export function StructuredData() {
   const graph = {
@@ -20,7 +21,7 @@ export function StructuredData() {
         url: SITE_URL,
         logo: {
           "@type": "ImageObject",
-          url: `${SITE_URL}/images/logo.webp`,
+          url: `${SITE_URL}${brandAsset(BRAND_MARK_WEBP)}`,
           width: 512,
           height: 512,
         },

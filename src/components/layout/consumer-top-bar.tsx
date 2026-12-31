@@ -51,6 +51,7 @@ export function ConsumerTopBar({ minimal }: { minimal?: boolean }) {
                 height={36}
                 className="rounded-lg"
                 priority
+                unoptimized
               />
             </Link>
           )}

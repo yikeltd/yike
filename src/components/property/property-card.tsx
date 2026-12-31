@@ -13,7 +13,6 @@ import {
   Eye,
   Share2,
   ShieldCheck,
-  Award,
   User,
   Clock,
 } from "lucide-react";
@@ -24,8 +23,8 @@ import {
   listingTypeLabel,
   cn,
 } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { toggleFavoriteApi } from "@/lib/favorites/client";
 import { isDemoProperty } from "@/lib/mock-listings";
 import { useAuth } from "@/components/auth/auth-provider";
 import { openWhatsAppLead, trackLeadAndRedirect } from "@/lib/leads/client";
@@ -84,8 +83,9 @@ export function PropertyCard({
     layout === "desktop" ? 360 : 320
   );
   const agent = property.agent;
-  const verified =
-    property.is_verified_listing || (agent ? isVerifiedAgent(agent) : false);
+  const listingVerified =
+    property.yike_verified || property.is_verified_listing;
+  const sellerVerified = agent ? isVerifiedAgent(agent) : false;
   const hasAgent = !!agent?.id;
   const isDemo = isDemoProperty(property.id);
   const href = listingPath(property);
@@ -125,13 +125,12 @@ export function PropertyCard({
   async function performSave() {
     if (!user?.id || !isSupabaseConfigured()) return;
     setSaving(true);
-    const supabase = createClient();
-    if (saved) {
-      await supabase
-        .from("favorites")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("property_id", property.id);
+    const result = await toggleFavoriteApi(property.id);
+    if (!result.ok) {
+      setSaving(false);
+      return;
+    }
+    if (!result.saved) {
       setSaved(false);
       setListingSaved(property.id, false);
       trackEvent("unsave_listing", {
@@ -140,10 +139,6 @@ export function PropertyCard({
         source: "account",
       });
     } else {
-      await supabase.from("favorites").insert({
-        user_id: user.id,
-        property_id: property.id,
-      });
       setSaved(true);
       setListingSaved(property.id, true);
       recordEngagementSave();
@@ -314,12 +309,19 @@ export function PropertyCard({
               {placement ? (
                 <PlacementBadge kind={placement} compact />
               ) : null}
-              {verified ? (
+              {listingVerified ? (
                 <span
                   className="rounded-md bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm"
-                  title="Verified"
+                  title="This listing was verified by Yike"
                 >
-                  ✓ Verified
+                  ✓ Listing verified
+                </span>
+              ) : sellerVerified ? (
+                <span
+                  className="rounded-md bg-navy/85 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm"
+                  title="Verified seller identity — not a property inspection"
+                >
+                  ✓ Verified seller
                 </span>
               ) : null}
             </div>
@@ -367,10 +369,12 @@ export function PropertyCard({
               <p className="text-sm font-black tabular-nums leading-tight tracking-tight text-foreground sm:text-base">
                 {price}
               </p>
-              <span className="text-[9px] font-bold text-gold-dark dark:text-gold flex items-center gap-0.5">
-                <Award className="h-2.5 w-2.5" />
-                4.8★
-              </span>
+              {listingVerified ? (
+                <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-0.5">
+                  <ShieldCheck className="h-2.5 w-2.5" aria-hidden />
+                  Verified listing
+                </span>
+              ) : null}
             </div>
 
             <p className="line-clamp-2 text-[12px] font-semibold leading-snug text-foreground/90 sm:text-[13px]">

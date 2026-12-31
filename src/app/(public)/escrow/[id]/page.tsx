@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isLaunchFeatureVisible } from "@/lib/launch-mode";
 import { EscrowWorkspaceExperience } from "@/components/escrow/escrow-workspace-experience";
 
 type Props = { params: Promise<{ id: string }> };
@@ -12,6 +14,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function EscrowDealPage({ params }: Props) {
+  if (!isLaunchFeatureVisible("escrow")) {
+    notFound();
+  }
+
   const { id } = await params;
 
   return (

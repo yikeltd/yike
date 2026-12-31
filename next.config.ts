@@ -125,6 +125,24 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/favicon.ico",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/apple-touch-icon.png",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
         source: "/sitemap.xml",
         headers: [
           {
@@ -153,6 +171,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/home", destination: "/", permanent: true },
+      { source: "/gadgets", destination: "/electronics", permanent: true },
+      { source: "/gadgets/:path*", destination: "/electronics/:path*", permanent: true },
       { source: "/swipe-homes", destination: "/discover", permanent: true },
       { source: "/swipe", destination: "/discover", permanent: true },
       { source: "/browse", destination: "/discover", permanent: true },

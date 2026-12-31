@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export function ResolveReportButton({ reportId }: { reportId: string }) {
@@ -10,14 +9,15 @@ export function ResolveReportButton({ reportId }: { reportId: string }) {
   async function updateStatus(
     status: "action_taken" | "dismissed" | "reviewed"
   ) {
-    const supabase = createClient();
-    await supabase
-      .from("listing_reports")
-      .update({
-        status,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", reportId);
+    const res = await fetch(`/api/admin/reports/${reportId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) {
+      console.error("[reports] moderation update failed", await res.text());
+      return;
+    }
     router.refresh();
   }
 

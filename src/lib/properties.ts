@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Property } from "@/types/database";
+import type { DiscoverHub, Property } from "@/types/database";
 import {
   getMockPropertyById,
   getMockFeatured,
@@ -14,16 +14,26 @@ import { mergeQueryIntoParams } from "@/lib/location-search";
 import { propertyTypeLabel } from "@/lib/utils";
 import { sortPropertiesByMarketRank, isFeaturedActive } from "@/lib/agent-tiers";
 import { matchesLocationIntent } from "@/lib/search-relevance";
-import { isListingDiscoverable } from "@/lib/leads/availability";
 import { isUuidParam, buildPropertySlugBase } from "@/lib/property-slugs";
 
-import type { DiscoverHub } from "@/types/database";
-import { hasAmenity, isTrustVerified, matchesHub } from "@/lib/hub-filters";
-import { isHotelPropertyType } from "@/constants/listingTypes";
-import type { PropertySearchParams } from "@/lib/property-search";
+import {
+  applyAmenitySqlFilter,
+  applyHotelTypeSqlFilter,
+  applyHubSqlFilters,
+  applyVerifiedListingSqlFilter,
+} from "@/lib/hub-filters";
+import {
+  appendActiveFeaturedFilter,
+  appendDiscoverablePropertyFilters,
+} from "@/lib/properties/public-discovery-query";
+import {
+  type PropertySearchParams,
+  propertySearchNeedsClientPass,
+} from "@/lib/property-search";
 import { isProductionEnv } from "@/lib/env";
 
 export type { PropertySearchParams } from "@/lib/property-search";
+export { propertySearchNeedsClientPass } from "@/lib/property-search";
 
 const PUBLIC_SELECT = `
   *,
@@ -44,6 +54,78 @@ function mergeSearchParams(params: PropertySearchParams): PropertySearchParams {
   return params.q ? mergeQueryIntoParams(params, params.q) : params;
 }
 
+const PROPERTY_SCAN_BATCH = 100;
+
+/** Location intent refinement — SQL uses ilike; this applies bidirectional partial rules. */
+function applyLocationIntentFilter(
+  rows: Property[],
+  merged: PropertySearchParams
+): Property[] {
+  if (!propertySearchNeedsClientPass(merged)) return rows;
+  return rows.filter((p) => matchesLocationIntent(p, merged));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function appendScalarPropertyFilters(query: any, merged: PropertySearchParams, featuredOnly: boolean) {
+  let q = appendDiscoverablePropertyFilters(query);
+  q = appendActiveFeaturedFilter(q, featuredOnly);
+  if (merged.listing_type) q = q.eq("listing_type", merged.listing_type);
+  if (merged.state) q = q.ilike("state", `%${merged.state}%`);
+  if (merged.city) q = q.ilike("city", `%${merged.city}%`);
+  if (merged.area) q = q.ilike("area", `%${merged.area}%`);
+  if (merged.bedrooms) q = q.gte("bedrooms", merged.bedrooms);
+  if (merged.bathrooms) q = q.gte("bathrooms", merged.bathrooms);
+  q = applyVerifiedListingSqlFilter(q, merged.verified_only);
+  if (merged.property_type && merged.property_type !== "hotel") {
+    q = q.eq("property_type", merged.property_type);
+  }
+  q = applyHotelTypeSqlFilter(q, merged.property_type);
+  if (merged.min_price) q = q.gte("price", merged.min_price);
+  if (merged.max_price) q = q.lte("price", merged.max_price);
+  if (merged.q) {
+    q = q.or(
+      `title.ilike.%${merged.q}%,area.ilike.%${merged.q}%,city.ilike.%${merged.q}%,description.ilike.%${merged.q}%`
+    );
+  }
+  q = applyHubSqlFilters(q, merged.hub);
+  q = applyAmenitySqlFilter(q, merged.amenity);
+  return q;
+}
+
+async function collectLocationRefinedProperties(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  merged: PropertySearchParams,
+  featuredOnly: boolean
+): Promise<Property[]> {
+  const matched: Property[] = [];
+  let offset = 0;
+
+  while (true) {
+    let dataQuery = supabase
+      .from("properties")
+      .select(PUBLIC_SELECT)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + PROPERTY_SCAN_BATCH - 1);
+
+    dataQuery = appendScalarPropertyFilters(dataQuery, merged, featuredOnly);
+
+    const { data, error } = await dataQuery;
+    if (error) {
+      console.error("[properties] collectLocationRefinedProperties", error.message);
+      break;
+    }
+
+    const batch = (data ?? []) as Property[];
+    matched.push(...applyLocationIntentFilter(batch, merged));
+
+    if (batch.length < PROPERTY_SCAN_BATCH) break;
+    offset += PROPERTY_SCAN_BATCH;
+  }
+
+  return matched;
+}
+
 async function queryPublicPropertiesRows(
   params: PropertySearchParams = {},
   limit = 24
@@ -56,54 +138,25 @@ async function queryPublicPropertiesRows(
   const supabase = await createClient();
   if (!supabase) return [];
 
+  if (propertySearchNeedsClientPass(merged)) {
+    const rows = await collectLocationRefinedProperties(
+      supabase,
+      merged,
+      Boolean(params.featured)
+    );
+    return sortPropertiesByMarketRank(rows, merged).slice(0, limit);
+  }
+
   let query = supabase
     .from("properties")
     .select(PUBLIC_SELECT)
-    .eq("status", "approved")
-    .gt("expires_at", new Date().toISOString())
-    .or("asset_type.eq.PROPERTY,asset_type.is.null")
     .order("created_at", { ascending: false })
     .limit(Math.min(Math.max(limit + 12, limit * 2), 60));
 
-  if (params.featured) query = query.eq("is_featured", true);
-  if (merged.listing_type) query = query.eq("listing_type", merged.listing_type);
-  if (merged.state) query = query.ilike("state", `%${merged.state}%`);
-  if (merged.city) query = query.ilike("city", `%${merged.city}%`);
-  if (merged.area) query = query.ilike("area", `%${merged.area}%`);
-  if (merged.bedrooms) query = query.gte("bedrooms", merged.bedrooms);
-  if (merged.bathrooms) query = query.gte("bathrooms", merged.bathrooms);
-  if (merged.verified_only) query = query.eq("is_verified_listing", true);
-  if (merged.property_type)
-    query = query.eq("property_type", merged.property_type);
-  if (merged.min_price) query = query.gte("price", merged.min_price);
-  if (merged.max_price) query = query.lte("price", merged.max_price);
-  if (merged.q) {
-    query = query.or(
-      `title.ilike.%${merged.q}%,area.ilike.%${merged.q}%,city.ilike.%${merged.q}%,description.ilike.%${merged.q}%`
-    );
-  }
+  query = appendScalarPropertyFilters(query, merged, Boolean(params.featured));
 
   const { data } = await query;
-  let rows = (data ?? []) as Property[];
-  rows = rows.filter((p) => isListingDiscoverable(p));
-  if (merged.state || merged.city || merged.area) {
-    rows = rows.filter((p) => matchesLocationIntent(p, merged));
-  }
-  if (params.featured) {
-    rows = rows.filter((p) => isFeaturedActive(p));
-  }
-  if (merged.verified_only) {
-    rows = rows.filter((p) => isTrustVerified(p));
-  }
-  if (merged.hub) {
-    rows = rows.filter((p) => matchesHub(p, merged.hub!));
-  }
-  if (merged.amenity) {
-    rows = rows.filter((p) => hasAmenity(p, merged.amenity!));
-  }
-  if (merged.property_type === "hotel") {
-    rows = rows.filter((p) => isHotelPropertyType(p.property_type));
-  }
+  const rows = (data ?? []) as Property[];
   return sortPropertiesByMarketRank(rows, merged).slice(0, limit);
 }
 
@@ -120,6 +173,62 @@ export async function getPublicProperties(
   limit = 24
 ): Promise<Property[]> {
   return queryPublicPropertiesRows(params, limit);
+}
+
+export type PaginatedPropertiesResult = {
+  items: Property[];
+  total: number;
+};
+
+/** Database-backed pagination; student/affordable hubs scan full inventory in batches. */
+export async function getPublicPropertiesPaginated(
+  params: PropertySearchParams = {},
+  page = 1,
+  pageSize = 24
+): Promise<PaginatedPropertiesResult> {
+  const merged = mergeSearchParams(params);
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const safeSize = Math.min(Math.max(pageSize, 1), 48);
+  const featuredOnly = Boolean(params.featured);
+
+  if (!isSupabaseConfigured()) {
+    return { items: [], total: 0 };
+  }
+  const supabase = await createClient();
+  if (!supabase) return { items: [], total: 0 };
+
+  if (propertySearchNeedsClientPass(merged)) {
+    const rows = await collectLocationRefinedProperties(supabase, merged, featuredOnly);
+    const total = rows.length;
+    const offset = (safePage - 1) * safeSize;
+    return { items: rows.slice(offset, offset + safeSize), total };
+  }
+
+  const offset = (safePage - 1) * safeSize;
+
+  let countQuery = supabase.from("properties").select("id", { count: "exact", head: true });
+  let dataQuery = supabase
+    .from("properties")
+    .select(PUBLIC_SELECT)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + safeSize - 1);
+
+  countQuery = appendScalarPropertyFilters(countQuery, merged, featuredOnly);
+  dataQuery = appendScalarPropertyFilters(dataQuery, merged, featuredOnly);
+
+  const [{ count, error: countError }, { data, error: dataError }] = await Promise.all([
+    countQuery,
+    dataQuery,
+  ]);
+
+  if (countError || dataError) {
+    console.error("[properties] getPublicPropertiesPaginated", countError?.message ?? dataError?.message);
+    return { items: [], total: 0 };
+  }
+
+  const rows = (data ?? []) as Property[];
+
+  return { items: rows, total: count ?? rows.length };
 }
 
 export async function getApprovedPropertyIds(limit = 200): Promise<string[]> {
@@ -157,16 +266,15 @@ export async function getVerifiedListings(limit = 8): Promise<Property[]> {
   }
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data } = await supabase
+  let query = supabase
     .from("properties")
     .select(PUBLIC_SELECT)
-    .eq("status", "approved")
-    .eq("is_verified_listing", true)
-    .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false })
     .limit(limit);
-  const rows = ((data ?? []) as Property[]).filter((p) => isTrustVerified(p));
-  return rows.slice(0, limit);
+  query = appendDiscoverablePropertyFilters(query);
+  query = applyVerifiedListingSqlFilter(query, true);
+  const { data } = await query;
+  return (data ?? []) as Property[];
 }
 
 export async function getHubListings(

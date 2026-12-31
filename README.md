@@ -2,7 +2,7 @@
 
 The fastest and safest way to find real houses in Nigeria.
 
-Mobile-first housing marketplace MVP — browse listings, contact agents on WhatsApp, and moderate listings through a simple admin panel.
+Nigeria marketplace platform — **Property**, **Vehicles**, and **Electronics** verticals on one shared stack (accounts, trust, enquiries, Lex moderation). Mobile-first browse, seller listings, and staff console at `/lex`.
 
 ## Brand (locked)
 
@@ -22,18 +22,17 @@ Product direction is locked in `.cursor/rules/yike-product-direction.mdc` — do
 - **Coolify (Hetzner)** — production deployment via Docker
 - **PWA-ready** — `manifest.json` + mobile viewport
 
-## Features (MVP)
+## Marketplace verticals
 
-- Public property browse, search & filters
-- Property detail with gallery, agent card, WhatsApp/call
-- Agent signup, listing upload (pending → admin approve)
-- Admin moderation (listings, agents, reports, featured)
-- Verified badge for verified agents
-- Report listing (auto-hide after 3 open reports)
-- Saved listings (authenticated users)
-- Featured listings ranking
+| Vertical | Public browse | Create listing |
+|----------|---------------|----------------|
+| Property | `/search`, `/buy`, `/rent`, … | `/agent/listings/property` |
+| Vehicles | `/vehicles` | `/agent/listings/vehicle` |
+| Electronics | `/electronics` (local on by default; production needs `ENABLE_ELECTRONICS_MARKETPLACE=true`) | `/agent/listings/electronics` |
 
-**Not in MVP:** escrow, payments, in-app chat, AI, native apps.
+Shared: favourites, saved searches, written enquiries, reporting, seller dashboard, monetisation policy (see `docs/audits/MONETISATION_MARKETPLACE_UX.md`).
+
+**Developer handover:** `docs/DEVELOPER_HANDOVER.md`
 
 ## Quick start
 

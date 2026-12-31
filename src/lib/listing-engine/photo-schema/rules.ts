@@ -26,6 +26,13 @@ export const PROPERTY_PHOTO_RULES: PhotoRules = {
   recommendedCover: "first",
 };
 
+export const ELECTRONICS_PHOTO_RULES: PhotoRules = {
+  min: 2,
+  max: 12,
+  schema: PROPERTY_RESIDENTIAL_PHOTO_SCHEMA,
+  recommendedCover: "first",
+};
+
 export const VEHICLE_PHOTO_RULES: PhotoRules = {
   min: 1,
   max: 20,

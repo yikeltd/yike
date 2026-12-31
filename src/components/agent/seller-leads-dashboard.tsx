@@ -10,6 +10,7 @@ import type { LeadInsightsAccess } from "@/lib/listing-leads/access";
 import { useCatalogPrice } from "@/hooks/use-revenue-catalog";
 import { DEFAULT_REVENUE_PRICING } from "@/lib/revenue-pricing/defaults";
 import { cn, formatPrice } from "@/lib/utils";
+import type { ListingEnquiryMetadata } from "@/lib/listing-enquiries/types";
 
 function leadTypeLabel(type: string): string {
   return type.replace(/_/g, " ");
@@ -22,6 +23,9 @@ export function SellerLeadsDashboard() {
   const [analytics, setAnalytics] = useState<ListingLeadAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [replyNotice, setReplyNotice] = useState<string | null>(null);
   const catalogLeadPrice = useCatalogPrice("lead_insights", "monthly");
   const leadInsightsPrice =
     catalogLeadPrice ??
@@ -32,6 +36,7 @@ export function SellerLeadsDashboard() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     const statusQuery = tab === "all" ? "" : `?status=${tab}`;
     const [listRes, analyticsRes] = await Promise.all([
       fetch(`/api/agent/listing-leads${statusQuery}`),
@@ -40,12 +45,18 @@ export function SellerLeadsDashboard() {
     const listData = (await listRes.json()) as {
       leads?: ListingLeadRow[];
       access?: LeadInsightsAccess;
+      error?: string;
     };
     const analyticsData = (await analyticsRes.json()) as {
       analytics?: ListingLeadAnalytics;
       access?: LeadInsightsAccess;
     };
     setLoading(false);
+    if (!listRes.ok) {
+      setLeads([]);
+      setLoadError(listData.error ?? "Could not load enquiries.");
+      return;
+    }
     setLeads(listData.leads ?? []);
     setAccess(listData.access ?? analyticsData.access ?? null);
     setAnalytics(analyticsData.analytics ?? null);
@@ -55,19 +66,69 @@ export function SellerLeadsDashboard() {
     void load();
   }, [load]);
 
+  async function respondToMessage(leadId: string, response: string) {
+    setBusyId(leadId);
+    setUpdateError(null);
+    const res = await fetch("/api/agent/listing-leads/respond", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ leadId, response }),
+    });
+    setBusyId(null);
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      notificationDelivered?: boolean;
+      alreadyResponded?: boolean;
+    };
+    if (!res.ok) {
+      setUpdateError(data.error ?? "Could not send reply.");
+      setReplyNotice(null);
+      return;
+    }
+    if (data.alreadyResponded) {
+      setReplyNotice("Same reply already saved.");
+    } else if (data.notificationDelivered === false) {
+      setReplyNotice(
+        "Reply saved on Yike. In-app notification could not be delivered — the buyer can still read it under My enquiries."
+      );
+    } else {
+      setReplyNotice("Reply saved and buyer notified in-app.");
+    }
+    void load();
+  }
+
   async function updateStatus(leadId: string, status: ListingLeadStatus) {
     setBusyId(leadId);
-    await fetch("/api/agent/listing-leads", {
+    setUpdateError(null);
+    const res = await fetch("/api/agent/listing-leads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leadId, status }),
     });
     setBusyId(null);
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setUpdateError(data.error ?? "Could not update enquiry status.");
+      return;
+    }
     void load();
   }
 
   return (
     <div className="space-y-6">
+      {replyNotice ? (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-950"
+        >
+          {replyNotice}
+        </p>
+      ) : null}
+      {updateError ? (
+        <p className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-2 text-xs text-danger">
+          {updateError}
+        </p>
+      ) : null}
       {access && !access.hasFullHistory ? (
         <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-sm text-navy">
           <p className="font-semibold">Showing your last {access.historyLimit} leads</p>
@@ -133,11 +194,17 @@ export function SellerLeadsDashboard() {
         ) : null}
       </div>
 
+      {loadError ? (
+        <p className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
+          {loadError}
+        </p>
+      ) : null}
       {loading ? (
         <p className="text-sm text-muted">Loading leads…</p>
-      ) : leads.length === 0 ? (
+      ) : leads.length === 0 && !loadError ? (
         <p className="text-sm text-muted">
-          No leads yet. When renters tap WhatsApp, call, or save your listings, they appear here.
+          No enquiries yet. WhatsApp and call taps appear when persisted; written messages show the
+          buyer question below.
         </p>
       ) : (
         <ul className="space-y-2">
@@ -161,6 +228,18 @@ export function SellerLeadsDashboard() {
                   {lead.status}
                 </span>
               </div>
+              {lead.lead_type === "message" ? (
+                <MessageLeadPanel
+                  lead={lead}
+                  busy={busyId === lead.id}
+                  onRespond={(text) => void respondToMessage(lead.id, text)}
+                />
+              ) : lead.lead_type === "whatsapp" || lead.lead_type === "call" ? (
+                <p className="mt-2 text-xs text-muted">
+                  Channel tap — opening WhatsApp or dialling is not a delivered written reply. Mark
+                  status after you follow up.
+                </p>
+              ) : null}
               {access?.hasFiltering ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {LISTING_LEAD_STATUSES.filter((s) => s !== lead.status).map((s) => (
@@ -189,6 +268,56 @@ function Metric({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl border border-border bg-white px-3 py-3">
       <p className="text-[10px] font-semibold uppercase text-muted">{label}</p>
       <p className="mt-1 text-xl font-bold text-navy tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function MessageLeadPanel({
+  lead,
+  busy,
+  onRespond,
+}: {
+  lead: ListingLeadRow;
+  busy: boolean;
+  onRespond: (text: string) => void;
+}) {
+  const meta = (lead.metadata ?? {}) as ListingEnquiryMetadata;
+  const [draft, setDraft] = useState(meta.seller_response ?? "");
+
+  return (
+    <div className="mt-3 space-y-2 rounded-lg bg-surface/80 px-3 py-2">
+      {meta.buyer_message ? (
+        <p className="text-xs text-navy">
+          <span className="font-bold uppercase text-muted">Buyer</span>
+          <br />
+          {meta.buyer_message}
+        </p>
+      ) : null}
+      {meta.seller_response ? (
+        <p className="text-xs text-navy">
+          <span className="font-bold uppercase text-muted">Your reply</span>
+          <br />
+          {meta.seller_response}
+        </p>
+      ) : (
+        <>
+          <textarea
+            rows={3}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Reply on Yike — buyer gets a notification."
+            className="w-full rounded-lg border border-border px-2 py-1.5 text-xs"
+          />
+          <button
+            type="button"
+            disabled={busy || draft.trim().length < 4}
+            onClick={() => onRespond(draft)}
+            className="rounded-lg bg-navy px-3 py-1.5 text-[10px] font-bold text-white disabled:opacity-50"
+          >
+            {busy ? "Sending…" : "Send reply"}
+          </button>
+        </>
+      )}
     </div>
   );
 }

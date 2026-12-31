@@ -27,6 +27,7 @@ export default function OfflinePage() {
         height={72}
         className="rounded-2xl"
         priority
+        unoptimized
       />
       <p className="mt-5 text-2xl font-bold tracking-tight text-navy">Yike</p>
       <h1 className="mt-3 text-lg font-semibold text-foreground">

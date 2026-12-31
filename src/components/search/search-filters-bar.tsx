@@ -86,13 +86,15 @@ export function SearchFiltersBar({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => toggle("verified")}
+        aria-pressed={verified}
+        title="Yike-verified listings only — not seller identity"
         className={cn(
-          "pressable flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-float",
+          "pressable flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-float min-h-[2.75rem] min-w-[2.75rem]",
           verified ? "bg-gold text-navy" : "border border-surface bg-elevated text-muted"
         )}
       >
-        <ShieldCheck className="h-3.5 w-3.5" />
-        Verified
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+        Listing verified
       </button>
       <button
         type="button"

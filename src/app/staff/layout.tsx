@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { brandAsset } from "@/lib/brand-assets";
 import { brand, colors, crewBrand } from "@/lib/design/tokens";
 import { STAFF_APP_MANIFEST_PATH } from "@/lib/admin/staff-app";
 
@@ -15,10 +16,24 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: crewBrand.icon192Png, sizes: "192x192", type: "image/png" },
-      { url: crewBrand.icon512Png, sizes: "512x512", type: "image/png" },
+      {
+        url: brandAsset("/icons/android-chrome-192.png"),
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: brandAsset("/icons/android-chrome-512.png"),
+        sizes: "512x512",
+        type: "image/png",
+      },
     ],
-    apple: [{ url: crewBrand.icon192Png, sizes: "192x192", type: "image/png" }],
+    apple: [
+      {
+        url: brandAsset("/icons/android-chrome-192.png"),
+        sizes: "192x192",
+        type: "image/png",
+      },
+    ],
   },
 };
 

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { UNVERIFIED_AGENT_LISTING_LIMIT } from "@/lib/agent-tiers";
+import { phaseFreeListingCap } from "@/lib/monetization/capacity";
+import { getMarketplaceMonetizationPolicy } from "@/lib/monetization/phase-service";
 import { applyAmbassadorAttribution } from "@/lib/ambassador/attribution";
 import { getAmbassadorRefFromCookies } from "@/lib/ambassador/cookie";
 import { isEmailVerified } from "@/lib/auth";
@@ -213,7 +214,7 @@ export async function POST(request: Request) {
 
   const result = await applyAgentUpgrade(admin, user.id, {
     role: "agent_unverified",
-    listing_limit: UNVERIFIED_AGENT_LISTING_LIMIT,
+    listing_limit: null,
     subscription_plan_code: "free",
     starter_plan_started_at: rulesAcceptedAt,
     listing_limit_reason: "subscription:free",
@@ -244,9 +245,13 @@ export async function POST(request: Request) {
     });
   }
 
+  const policy = await getMarketplaceMonetizationPolicy(admin);
+  const listingLimit = phaseFreeListingCap(policy.phase);
+
   return NextResponse.json({
     ok: true,
     role: "agent_unverified",
-    listingLimit: UNVERIFIED_AGENT_LISTING_LIMIT,
+    listingLimit,
+    marketplacePhase: policy.phase,
   });
 }
