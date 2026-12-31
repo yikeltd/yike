@@ -34,7 +34,7 @@ export async function logoMarkPngBuffer(source, size) {
 }
 
 /** Dark navy / near-black pixels from logo.webp canvas — not gold mark or light tones. */
-function isSplashBackgroundPixel(r, g, b) {
+export function isSplashBackgroundPixel(r, g, b) {
   if (r > 120 && g > 90) return false;
   if (r > 80 && g > 80 && b > 80) return false;
   const nearTheme = Math.hypot(r - SPLASH_NAVY.r, g - SPLASH_NAVY.g, b - SPLASH_NAVY.b);

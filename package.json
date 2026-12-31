@@ -5,6 +5,7 @@
   "description": "Yike.ng — Stankings Marketplace Platform (property launch · vehicles pending)",
   "homepage": "https://yike.ng",
   "scripts": {
+    "refine:brand": "node scripts/refine-brand-logo.mjs && npm run optimize:brand",
     "optimize:brand": "node scripts/optimize-brand-assets.mjs",
     "optimize:crew": "node scripts/optimize-crew-app-icon.mjs",
     "optimize:onboarding": "node scripts/optimize-onboarding-assets.mjs",
