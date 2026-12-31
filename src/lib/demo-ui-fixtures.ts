@@ -11,6 +11,11 @@
 
 import type { Profile, Property } from "@/types/database";
 import { isBoostedActive, isFeaturedActive } from "@/lib/agent-tiers";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  getMarketplace45Properties,
+  getMarketplace45Vehicles,
+} from "@/lib/marketplace-45-ui-fixtures";
 
 const SEED_NAMESPACE = "yike-demo-marketplace-v1";
 
@@ -1068,7 +1073,15 @@ export function canUseEmptyInventoryFixtures(): boolean {
     process.env.NODE_ENV === "development";
   if (!nonProduction) return false;
   if (process.env.YIKE_DISABLE_DEMO_UI === "1") return false;
-  return process.env.YIKE_EMPTY_INVENTORY_FIXTURES === "1";
+  if (process.env.YIKE_EMPTY_INVENTORY_FIXTURES === "1") return true;
+  // Local dev without Supabase: show marketplace-45 sample rails (matches seed script).
+  if (
+    (appEnv === "development" || process.env.NODE_ENV === "development") &&
+    !isSupabaseConfigured()
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /** @deprecated use canUseEmptyInventoryFixtures */
@@ -1091,8 +1104,13 @@ export function withEmptyInventoryDemoFixtures(
   if (!canUseEmptyInventoryFixtures()) {
     return { items: [], isDemo: false };
   }
-  const source = kind === "vehicle" ? DEMO_UI_VEHICLES : DEMO_UI_PROPERTIES;
-  return { items: source.slice(0, limit), isDemo: true };
+  const source =
+    kind === "vehicle"
+      ? getMarketplace45Vehicles()
+      : getMarketplace45Properties();
+  const fallback = kind === "vehicle" ? DEMO_UI_VEHICLES : DEMO_UI_PROPERTIES;
+  const items = (source.length > 0 ? source : fallback).slice(0, Math.max(limit, 15));
+  return { items, isDemo: true };
 }
 
 export function demoBoostedRail(

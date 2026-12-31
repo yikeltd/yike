@@ -11,6 +11,8 @@ import { MARKETPLACE_VERTICALS } from "@/lib/marketplace/verticals";
 import { cn } from "@/lib/utils";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { DiscoveryEmptyPanel } from "@/components/marketplace/experience";
+import { canUseEmptyInventoryFixtures } from "@/lib/demo-ui-fixtures";
+import { getMarketplace45Electronics } from "@/lib/marketplace-45-ui-fixtures";
 
 const vertical = MARKETPLACE_VERTICALS.find((v) => v.id === "electronics");
 
@@ -72,6 +74,35 @@ async function ElectronicsResults({ searchParams }: { searchParams: SearchParams
   const q = first(sp.q);
   const supabase = await createClient();
   if (!supabase) {
+    if (canUseEmptyInventoryFixtures()) {
+      const all = getMarketplace45Electronics();
+      const filtered = q
+        ? all.filter(
+            (p) =>
+              p.title.toLowerCase().includes(q.toLowerCase()) ||
+              (p.make ?? "").toLowerCase().includes(q.toLowerCase()),
+          )
+        : all;
+      const pageSize = 24;
+      const offset = (page - 1) * pageSize;
+      const items = filtered.slice(offset, offset + pageSize);
+      const total = filtered.length;
+      if (items.length === 0) {
+        return (
+          <DiscoveryEmptyPanel title="No electronics listings yet" subtitle="Check back soon." />
+        );
+      }
+      return (
+        <div className={BROWSE_GRID_CLASS}>
+          {items.map((p) => (
+            <PropertyCard key={p.id} property={p} layout="desktop" />
+          ))}
+          <p className="col-span-full pt-4 text-center text-xs text-muted">
+            Showing {items.length} of {total} sample listings (local dev)
+          </p>
+        </div>
+      );
+    }
     return <p className="px-3 text-sm text-muted">Search is temporarily unavailable.</p>;
   }
 
@@ -81,6 +112,20 @@ async function ElectronicsResults({ searchParams }: { searchParams: SearchParams
     pageSize: 24,
     sort: "newest",
   });
+
+  if (items.length === 0 && canUseEmptyInventoryFixtures()) {
+    const all = getMarketplace45Electronics();
+    return (
+      <div className={BROWSE_GRID_CLASS}>
+        {all.slice(0, 15).map((p) => (
+          <PropertyCard key={p.id} property={p} layout="desktop" />
+        ))}
+        <p className="col-span-full pt-4 text-center text-xs text-muted">
+          Showing sample electronics listings (database empty)
+        </p>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return <DiscoveryEmptyPanel title="No electronics listings yet" subtitle="Check back soon." />;
