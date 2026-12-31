@@ -195,6 +195,8 @@ async function main() {
   );
   const ico = await pngToIco(icoBuffers);
   await writeFile(join(OUT_DIR, "favicon.ico"), ico);
+  /** Next.js App Router serves `app/favicon.ico` — keep in sync with `public/`. */
+  await writeFile(join(APP_DIR, "favicon.ico"), ico);
   await writeFile(
     join(OUT_DIR, "apple-touch-icon.png"),
     await sharp(join(ICONS_DIR, "apple-touch-icon.png")).toBuffer()
@@ -202,6 +204,11 @@ async function main() {
 
   await writeLogoIcon(source, join(APP_DIR, "icon.png"), 512);
   await writeLogoIcon(source, join(APP_DIR, "apple-icon.png"), 180);
+
+  const faviconPng32 = await logoPngBuffer(source, 32);
+  await sharp(faviconPng32)
+    .webp({ quality: 80, effort: 4 })
+    .toFile(join(OUT_DIR, "images/favicon.webp"));
 
   const mark512 = await logoMarkPngBuffer(source, 512);
   await sharp(mark512)
