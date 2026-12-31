@@ -371,7 +371,7 @@ export function HomeMarketplaceExperience({
           {/* Logo & Search Field Pill */}
           <div className="relative flex flex-1 items-center bg-white rounded-full h-11 px-2.5 shadow-sm border border-white/20">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#031B4E] text-gold font-black text-xs shrink-0">
-              <Image src={brand.logoSm} alt="Yike Logo" width={22} height={22} className="h-5.5 w-5.5 object-contain" unoptimized />
+              <Image src={brand.logoSm} alt="Yike Logo" width={22} height={22} className="h-5.5 w-5.5 object-contain" />
             </div>
             <Link
               href="/search"

@@ -1,7 +1,6 @@
 /**
- * Inline boot scripts for PWA / Android TWA — must run before paint.
- * Detects installed app shell vs normal browser so we can show a native splash
- * and hide website-only chrome without affecting SEO web traffic.
+ * Boot script source strings (reference). Production loads `public/yike-boot-inline.js`
+ * via `next/script` beforeInteractive — keep that file in sync when editing these.
  */
 
 /**

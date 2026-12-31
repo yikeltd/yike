@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/constants";
@@ -15,15 +16,6 @@ import { GuestFavoriteSync } from "@/components/retention/guest-favorite-sync";
 import { UserActivitySync } from "@/components/retention/user-activity-sync";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { PendingIntentHandler } from "@/components/auth/pending-intent-handler";
-import {
-  bootSplashArmScript,
-  bootSplashCriticalCss,
-  bootSplashHideScript,
-  twaSwCleanupScript,
-} from "@/lib/app-mode-inline";
-
-const themeInitScript = `(function(){try{document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');localStorage.setItem('yike-theme','light');}catch(e){}})();`;
-
 const supabaseOrigin = (() => {
   try {
     const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -156,7 +148,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} h-full`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`light ${inter.variable} ${plusJakarta.variable} h-full`}
+      suppressHydrationWarning
+    >
       <head>
         <meta
           name="msvalidate.01"
@@ -165,7 +161,7 @@ export default function RootLayout({
             "02902039559EB4CCB652E858CBFF27B8"
           }
         />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" href={brandAsset("/apple-touch-icon.png")} />
         <meta name="mobile-web-app-capable" content="yes" />
         {supabaseOrigin ? (
           <>
@@ -186,12 +182,13 @@ export default function RootLayout({
           media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
         />
         <link rel="apple-touch-startup-image" href="/splash/splash-1080x1920.png" />
-        <style dangerouslySetInnerHTML={{ __html: bootSplashCriticalCss }} />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script dangerouslySetInnerHTML={{ __html: bootSplashArmScript }} />
-        <script dangerouslySetInnerHTML={{ __html: twaSwCleanupScript }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-300">
+        <Script
+          id="yike-boot-inline"
+          src={brandAsset("/yike-boot-inline.js")}
+          strategy="beforeInteractive"
+        />
         <div id="yike-boot-splash" aria-hidden="true" suppressHydrationWarning>
           <div className="yike-boot-splash__content">
             <div className="yike-boot-splash__mark">
@@ -226,7 +223,6 @@ export default function RootLayout({
             </div>
           </div>
         </div>
-        <script dangerouslySetInnerHTML={{ __html: bootSplashHideScript }} />
         <ThemeProvider>
           <AuthProvider>
             <StructuredData />

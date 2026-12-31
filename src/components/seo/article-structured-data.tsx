@@ -1,6 +1,6 @@
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { ORG_ID } from "@/lib/seo/schema-ids";
-import { brand } from "@/lib/design/tokens";
+import { brandAsset } from "@/lib/brand-assets";
 import type { BlogPost } from "@/constants/blogTopics";
 
 export function ArticleStructuredData({
@@ -31,7 +31,7 @@ export function ArticleStructuredData({
         name: SITE_NAME,
         logo: {
           "@type": "ImageObject",
-          url: `${SITE_URL}${brand.logo}`,
+          url: `${SITE_URL}${brandAsset("/images/logo.webp")}`,
         },
       },
       mainEntityOfPage: { "@type": "WebPage", "@id": url },

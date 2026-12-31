@@ -9,3 +9,8 @@ export function brandAsset(path: string): string {
   const joiner = base.includes("?") ? "&" : "?";
   return `${base}${joiner}v=${BRAND_ASSET_VERSION}`;
 }
+
+/** Use with `next/image` — query strings are not allowed on local src without extra config. */
+export function brandImagePath(path: string): string {
+  return path.startsWith("/") ? path : `/${path}`;
+}

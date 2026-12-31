@@ -1,9 +1,10 @@
-const SHELL_CACHE = "yike-shell-v35";
+const SHELL_CACHE = "yike-shell-v36";
 const IMAGE_CACHE = "yike-images-v7";
 const LISTING_CACHE = "yike-listings-v6";
 const CACHE_PREFIX = "yike-";
 
 const SHELL = [
+  "/yike-boot-inline.js",
   "/offline",
   "/images/logo.webp",
   "/images/logo-sm.webp",
