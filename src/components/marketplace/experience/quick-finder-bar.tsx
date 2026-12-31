@@ -75,6 +75,8 @@ const BED_OPTIONS = [
 
 type Props = {
   category: HomeMarketplaceCategory;
+  /** Hero chip row (Cars / Houses / Phones …) — merged into search params. */
+  heroChip?: string;
   onSearch: (payload: BrowseSearchPayload) => void;
   initial?: {
     state?: string;
@@ -111,6 +113,7 @@ function applyYearParams(params: URLSearchParams, year: string) {
  */
 export function QuickFinderBar({
   category,
+  heroChip = "",
   onSearch,
   initial,
   className,
@@ -184,6 +187,7 @@ export function QuickFinderBar({
       }
 
       if (isVehicle) {
+        if (heroChip) params.set("category", heroChip);
         if (m) params.set("make", m);
         if (mo) params.set("model", mo);
         applyYearParams(params, y);
@@ -197,7 +201,16 @@ export function QuickFinderBar({
         return;
       }
 
-      if (pt) params.set("property_type", pt);
+      if (heroChip === "land") params.set("hub", "land_sale");
+      else if (heroChip === "houses") {
+        params.set("type", "sale");
+        params.set("property_type", "detached_duplex");
+      } else if (heroChip === "apartments") {
+        params.set("type", "sale");
+        params.set("property_type", "flat_2");
+      } else if (heroChip === "commercial") {
+        params.set("property_type", "shop");
+      } else if (pt) params.set("property_type", pt);
       if (bd) params.set("beds", bd);
       const labelParts = ["Properties", c || s || undefined].filter(Boolean);
       onSearch({
@@ -215,6 +228,7 @@ export function QuickFinderBar({
       propertyType,
       beds,
       isVehicle,
+      heroChip,
       onSearch,
     ],
   );

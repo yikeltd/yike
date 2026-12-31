@@ -18,9 +18,10 @@ import { cn } from "@/lib/utils";
 
 const CATEGORY_CHIPS = [
   { value: "", label: "All" },
-  ...ELECTRONICS_CATEGORIES.filter((c) =>
-    ["phone", "laptop", "tv_audio", "gaming", "appliance"].includes(c.id),
-  ).map((c) => ({ value: c.id, label: c.label.split(" ")[0] ?? c.label })),
+  { value: "phone", label: "Phones" },
+  { value: "laptop", label: "Laptops" },
+  { value: "tv_audio", label: "TVs" },
+  { value: "gaming", label: "Gaming" },
 ];
 
 const BRAND_OPTIONS = [

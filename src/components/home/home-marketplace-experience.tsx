@@ -45,6 +45,7 @@ import { addRecentSearch } from "@/lib/search-recent";
 import { cn } from "@/lib/utils";
 import { getMarketplace45Electronics } from "@/lib/marketplace-45-ui-fixtures";
 import { canUseEmptyInventoryFixtures } from "@/lib/demo-ui-fixtures";
+import { HomeHeroCategoryChips } from "@/components/home/home-hero-category-chips";
 
 type RailSlice = {
   items: Property[];
@@ -151,6 +152,7 @@ export function HomeMarketplaceExperience({
   const [heroVertical, setHeroVertical] = useState<HomeHeroVertical>(() =>
     vehiclesOn && initialCategory === "vehicle" ? "vehicle" : "property",
   );
+  const [heroChip, setHeroChip] = useState("");
 
   useEffect(() => {
     const fromUrl = parseHomeCategory(searchParams.get("category"));
@@ -182,6 +184,7 @@ export function HomeMarketplaceExperience({
   const handleHeroVerticalChange = useCallback(
     (next: HomeHeroVertical) => {
       setHeroVertical(next);
+      setHeroChip("");
       if (next === "vehicle" || next === "property") {
         syncCategory(next);
       }
@@ -304,6 +307,13 @@ export function HomeMarketplaceExperience({
       <HomeDesktopView
         vertical={heroVertical}
         onVerticalChange={handleHeroVerticalChange}
+        onVehicleSearch={handleVehicleSearch}
+        onPropertySearch={handlePropertySearch}
+        browseInitial={{
+          state: browseInitial.state,
+          city: browseInitial.city,
+          budgetValue: browseInitial.budgetValue,
+        }}
         sectionBrowseHref={desktopBrowseHref}
         featuredItems={featuredNearItems}
         trendingItems={
@@ -388,6 +398,13 @@ export function HomeMarketplaceExperience({
           onChange={handleHeroVerticalChange}
         />
 
+        <HomeHeroCategoryChips
+          vertical={heroVertical}
+          value={heroChip}
+          onChange={setHeroChip}
+          className="pt-1"
+        />
+
         {/* 4. FEATURED CAROUSEL */}
         <MarketplaceSection title="Featured" href={featuredCopy.href} band="white">
           <CarouselRail items={featuredNearItems} kind={kind} />
@@ -442,6 +459,7 @@ export function HomeMarketplaceExperience({
           <div className="py-0.5">
             <QuickFinderBar
               category={isVehicle ? "vehicle" : "property"}
+              heroChip={heroChip}
               onSearch={isVehicle ? handleVehicleSearch : handlePropertySearch}
               initial={{
                 state: browseInitial.state,
@@ -455,7 +473,11 @@ export function HomeMarketplaceExperience({
         ) : (
           <div className="rounded-2xl border border-navy/10 bg-white px-3 py-3 text-center text-sm text-navy">
             <Link
-              href="/electronics"
+              href={
+                heroChip
+                  ? `/electronics?product_category=${encodeURIComponent(heroChip)}`
+                  : "/electronics"
+              }
               className="font-semibold text-gold-dark underline"
             >
               Browse electronics listings
