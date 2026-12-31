@@ -181,7 +181,13 @@ export function HomeDesktopView({
               />
 
               {category === "electronics" ? (
-                <HomeHeroElectronicsPanel live={electronicsLive} />
+                <HomeHeroElectronicsPanel
+                  live={electronicsLive}
+                  onSearch={({ params }) => {
+                    const qs = params.toString();
+                    router.push(qs ? `/electronics?${qs}` : "/electronics");
+                  }}
+                />
               ) : (
               <div className="rounded-3xl border border-white/20 bg-[#031B4E]/90 p-4 backdrop-blur-md shadow-2xl space-y-3">
 

@@ -10,7 +10,11 @@ import { BROWSE_GRID_CLASS } from "@/lib/marketplace/browse-grid";
 import { MARKETPLACE_VERTICALS } from "@/lib/marketplace/verticals";
 import { cn } from "@/lib/utils";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
-import { DiscoveryEmptyPanel } from "@/components/marketplace/experience";
+import {
+  DiscoveryEmptyPanel,
+} from "@/components/marketplace/experience";
+import { MarketplaceCategoryHeader } from "@/components/marketplace/category-header";
+import { ElectronicsSearchPanel } from "@/components/marketplace/electronics-search-panel";
 import { canUseEmptyInventoryFixtures } from "@/lib/demo-ui-fixtures";
 import { getMarketplace45Electronics } from "@/lib/marketplace-45-ui-fixtures";
 
@@ -68,21 +72,72 @@ function first(v: string | string[] | undefined): string | undefined {
   return v;
 }
 
+function filterElectronicsFixtures(
+  items: ReturnType<typeof getMarketplace45Electronics>,
+  filters: {
+    q?: string;
+    state?: string;
+    city?: string;
+    product_category?: string;
+    brand?: string;
+    condition?: string;
+    min_price?: number;
+    max_price?: number;
+  },
+) {
+  return items.filter((p) => {
+    const q = filters.q?.toLowerCase();
+    if (
+      q &&
+      !p.title.toLowerCase().includes(q) &&
+      !(p.make ?? "").toLowerCase().includes(q) &&
+      !(p.model ?? "").toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    if (filters.state && !p.state?.toLowerCase().includes(filters.state.toLowerCase())) {
+      return false;
+    }
+    if (filters.city && !p.city?.toLowerCase().includes(filters.city.toLowerCase())) {
+      return false;
+    }
+    if (filters.product_category && p.property_type !== filters.product_category) return false;
+    if (filters.brand && !(p.make ?? "").toLowerCase().includes(filters.brand.toLowerCase())) {
+      return false;
+    }
+    if (filters.condition && p.condition !== filters.condition) return false;
+    if (filters.min_price != null && (p.price ?? 0) < filters.min_price) return false;
+    if (filters.max_price != null && (p.price ?? 0) > filters.max_price) return false;
+    return true;
+  });
+}
+
 async function ElectronicsResults({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const page = Math.max(1, Number(first(sp.page) || "1") || 1);
   const q = first(sp.q);
+  const state = first(sp.state);
+  const city = first(sp.city);
+  const product_category = first(sp.product_category);
+  const brand = first(sp.brand);
+  const condition = first(sp.condition);
+  const min_price = first(sp.min_price) ? Number(first(sp.min_price)) : undefined;
+  const max_price = first(sp.max_price) ? Number(first(sp.max_price)) : undefined;
+  const fixtureFilters = {
+    q,
+    state,
+    city,
+    product_category,
+    brand,
+    condition,
+    min_price: Number.isFinite(min_price) ? min_price : undefined,
+    max_price: Number.isFinite(max_price) ? max_price : undefined,
+  };
   const supabase = await createClient();
   if (!supabase) {
     if (canUseEmptyInventoryFixtures()) {
       const all = getMarketplace45Electronics();
-      const filtered = q
-        ? all.filter(
-            (p) =>
-              p.title.toLowerCase().includes(q.toLowerCase()) ||
-              (p.make ?? "").toLowerCase().includes(q.toLowerCase()),
-          )
-        : all;
+      const filtered = filterElectronicsFixtures(all, fixtureFilters);
       const pageSize = 24;
       const offset = (page - 1) * pageSize;
       const items = filtered.slice(offset, offset + pageSize);
@@ -93,7 +148,7 @@ async function ElectronicsResults({ searchParams }: { searchParams: SearchParams
         );
       }
       return (
-        <div className={BROWSE_GRID_CLASS}>
+        <div className={cn(BROWSE_GRID_CLASS, "px-3 pt-2 lg:px-6 xl:px-8")}>
           {items.map((p) => (
             <PropertyCard key={p.id} property={p} layout="desktop" />
           ))}
@@ -108,20 +163,35 @@ async function ElectronicsResults({ searchParams }: { searchParams: SearchParams
 
   const { items, total } = await queryPublicElectronicsPage(supabase, {
     q,
+    state,
+    city,
+    product_category,
+    brand,
+    condition,
+    min_price: fixtureFilters.min_price,
+    max_price: fixtureFilters.max_price,
     page,
     pageSize: 24,
     sort: "newest",
   });
 
   if (items.length === 0 && canUseEmptyInventoryFixtures()) {
-    const all = getMarketplace45Electronics();
+    const all = filterElectronicsFixtures(getMarketplace45Electronics(), fixtureFilters);
+    const pageSize = 24;
+    const offset = (page - 1) * pageSize;
+    const fallbackItems = all.slice(offset, offset + pageSize);
+    if (fallbackItems.length === 0) {
+      return (
+        <DiscoveryEmptyPanel title="No electronics match" subtitle="Try another filter." />
+      );
+    }
     return (
-      <div className={BROWSE_GRID_CLASS}>
-        {all.slice(0, 15).map((p) => (
+      <div className={cn(BROWSE_GRID_CLASS, "px-3 lg:px-6 xl:px-8")}>
+        {fallbackItems.map((p) => (
           <PropertyCard key={p.id} property={p} layout="desktop" />
         ))}
         <p className="col-span-full pt-4 text-center text-xs text-muted">
-          Showing sample electronics listings (database empty)
+          Showing {fallbackItems.length} of {all.length} sample listings (local dev)
         </p>
       </div>
     );
@@ -132,7 +202,7 @@ async function ElectronicsResults({ searchParams }: { searchParams: SearchParams
   }
 
   return (
-    <div className={BROWSE_GRID_CLASS}>
+    <div className={cn(BROWSE_GRID_CLASS, "px-3 pt-2 lg:px-6 xl:px-8")}>
       {items.map((p) => (
         <PropertyCard key={p.id} property={p} layout="desktop" />
       ))}
@@ -153,16 +223,21 @@ export default async function ElectronicsVerticalPage({
   }
 
   return (
-    <main className="pb-12">
-      <div className="border-b border-border bg-white px-3 py-6">
-        <h1 className="text-2xl font-bold text-navy">Electronics</h1>
-        <p className="mt-1 text-sm text-muted">Phones, laptops, TVs, gaming and appliances.</p>
-        <Link
-          href="/agent/listings/electronics"
-          className="mt-3 inline-block text-sm font-semibold text-gold-dark underline"
-        >
-          Sell electronics
-        </Link>
+    <main className="search-hub-canvas min-h-[100dvh] bg-[#f7f8fb] pb-12 lg:pb-8">
+      <div className="px-3 pt-4 lg:px-6 xl:px-8">
+        <MarketplaceCategoryHeader
+          vertical="electronics"
+          title="Electronics"
+          className="mb-2"
+        />
+        <Suspense fallback={null}>
+          <ElectronicsSearchPanel />
+        </Suspense>
+        <p className="mt-2 text-center text-xs text-muted lg:text-right">
+          <Link href="/agent/listings/electronics" className="font-semibold text-gold-dark">
+            Sell electronics
+          </Link>
+        </p>
       </div>
       <Suspense fallback={<p className="p-4 text-sm text-muted">Loading…</p>}>
         <ElectronicsResults searchParams={searchParams} />

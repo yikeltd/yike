@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Car, ChevronRight, Home as HomeIcon, Sparkles } from "lucide-react";
+import { HomeDesktopElectronicsSearch } from "@/components/home/home-desktop-electronics-search";
+import type { BrowseSearchPayload } from "@/components/search/browse-listings-block";
 import { isLaunchFeatureVisible } from "@/lib/launch-mode";
 import { cn } from "@/lib/utils";
 
@@ -217,43 +219,32 @@ export function HomeHeroVerticalSelector(props: Props) {
 }
 
 /** Panel shown under desktop hero when Electronics is selected. */
-export function HomeHeroElectronicsPanel({ live }: { live: boolean }) {
-  if (!live) {
-    return (
-      <div className="rounded-3xl border border-white/20 bg-[#031B4E]/90 p-5 backdrop-blur-md shadow-2xl text-center sm:text-left">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-gold">Electronics</p>
-        <p className="mt-2 text-sm font-medium text-white/90">
-          Phones, laptops, and gadgets are on the roadmap. Browse Property and Vehicles today — we
-          will enable the full electronics marketplace when launch is approved.
-        </p>
-        <p className="mt-2 text-xs text-white/60">
-          Production stays off until{" "}
-          <code className="text-[10px] text-white/80">ENABLE_ELECTRONICS_MARKETPLACE=true</code>.
-        </p>
-      </div>
-    );
-  }
-
+export function HomeHeroElectronicsPanel({
+  live,
+  onSearch,
+}: {
+  live: boolean;
+  onSearch: (payload: BrowseSearchPayload) => void;
+}) {
   return (
-    <div className="rounded-3xl border border-white/20 bg-[#031B4E]/90 p-4 backdrop-blur-md shadow-2xl">
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-gold">Electronics</p>
-      <p className="mt-1 text-sm text-white/85">
-        Browse phones, computers, appliances, and more — real seller listings only.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <Link
-          href="/electronics"
-          className="inline-flex h-11 items-center justify-center rounded-xl bg-gold px-5 text-sm font-semibold text-navy hover:bg-gold-dark"
-        >
-          Browse electronics
-        </Link>
-        <Link
-          href="/agent/listings/electronics"
-          className="inline-flex h-11 items-center justify-center rounded-xl border border-white/25 px-5 text-sm font-semibold text-white hover:bg-white/10"
-        >
-          Sell electronics
-        </Link>
-      </div>
+    <div className="space-y-2">
+      <HomeDesktopElectronicsSearch onSearch={onSearch} disabled={!live} />
+      {!live ? (
+        <p className="text-center text-xs text-white/70 sm:text-left">
+          Electronics launches when{" "}
+          <code className="text-[10px] text-white/85">ENABLE_ELECTRONICS_MARKETPLACE=true</code> is set
+          in production.
+        </p>
+      ) : (
+        <p className="text-right text-xs">
+          <Link
+            href="/agent/listings/electronics"
+            className="font-semibold text-gold hover:text-gold-light"
+          >
+            Sell electronics
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
