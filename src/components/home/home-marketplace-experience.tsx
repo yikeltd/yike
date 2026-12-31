@@ -43,6 +43,8 @@ import { chipKeyFromParams } from "@/lib/home-search-params";
 import { saveBrowsePreferences } from "@/lib/browse-preferences";
 import { addRecentSearch } from "@/lib/search-recent";
 import { cn } from "@/lib/utils";
+import { getMarketplace45Electronics } from "@/lib/marketplace-45-ui-fixtures";
+import { canUseEmptyInventoryFixtures } from "@/lib/demo-ui-fixtures";
 
 type RailSlice = {
   items: Property[];
@@ -161,6 +163,7 @@ export function HomeMarketplaceExperience({
     (next: HomeMarketplaceCategory) => {
       if (!vehiclesOn && next === "vehicle") return;
       setCategory(next);
+      setHeroVertical(next);
       const params = new URLSearchParams(searchParams.toString());
       params.set("category", homeCategoryQueryValue(next));
       if (next === "vehicle") {
@@ -174,6 +177,16 @@ export function HomeMarketplaceExperience({
       });
     },
     [pathname, router, searchParams, vehiclesOn, startTransition],
+  );
+
+  const handleHeroVerticalChange = useCallback(
+    (next: HomeHeroVertical) => {
+      setHeroVertical(next);
+      if (next === "vehicle" || next === "property") {
+        syncCategory(next);
+      }
+    },
+    [syncCategory],
   );
 
   const browseInitial = useMemo(() => {
@@ -228,8 +241,21 @@ export function HomeMarketplaceExperience({
     [router],
   );
 
-  const isVehicle = category === "vehicle";
-  const kind = isVehicle ? "vehicle" : "property";
+  const isVehicle = heroVertical === "vehicle";
+  const isElectronics = heroVertical === "electronics";
+  const kind = isVehicle ? "vehicle" : isElectronics ? "property" : "property";
+
+  const electronicsPool = useMemo(() => {
+    if (!isElectronics) return [] as Property[];
+    if (canUseEmptyInventoryFixtures()) return getMarketplace45Electronics();
+    return propertyRails.nationwide.filter((p) => p.asset_type === "ELECTRONICS");
+  }, [isElectronics, propertyRails.nationwide]);
+
+  const desktopBrowseHref = isElectronics
+    ? "/electronics"
+    : isVehicle
+      ? "/vehicles"
+      : "/search";
   const loc = marketplaceLocation
     ? {
         city: marketplaceLocation.city,
@@ -241,11 +267,13 @@ export function HomeMarketplaceExperience({
 
   const rails = isVehicle ? vehicleRails : propertyRails;
 
-  const featuredNearItems = isVehicle
-    ? vehicleRails.featured.items
-    : propertyRails.nearYou.items.length > 0
-      ? propertyRails.nearYou.items
-      : propertyRails.featured.items;
+  const featuredNearItems = isElectronics
+    ? electronicsPool.slice(0, 8)
+    : isVehicle
+      ? vehicleRails.featured.items
+      : propertyRails.nearYou.items.length > 0
+        ? propertyRails.nearYou.items
+        : propertyRails.featured.items;
   const featuredNearScope = isVehicle
     ? vehicleRails.featured.scope
     : propertyRails.nearYou.items.length > 0
@@ -274,11 +302,42 @@ export function HomeMarketplaceExperience({
       ) : null}
       {/* DESKTOP EXPERIENCE (RESTORED LEGACY HOMEPAGE) */}
       <HomeDesktopView
+        vertical={heroVertical}
+        onVerticalChange={handleHeroVerticalChange}
+        sectionBrowseHref={desktopBrowseHref}
         featuredItems={featuredNearItems}
-        trendingItems={isVehicle ? vehicleRails.trending.items : propertyRails.trending.items}
-        recentItems={isVehicle ? vehicleRails.recent.items : propertyRails.recent.items}
-        luxuryItems={isVehicle ? (vehicleRails.luxury.items.length > 0 ? vehicleRails.luxury.items : vehicleRails.featured.items) : (propertyRails.luxury.items.length > 0 ? propertyRails.luxury.items : propertyRails.featured.items)}
-        nationwideItems={isVehicle ? vehicleRails.nationwide : propertyRails.nationwide}
+        trendingItems={
+          isElectronics
+            ? electronicsPool.slice(0, 8)
+            : isVehicle
+              ? vehicleRails.trending.items
+              : propertyRails.trending.items
+        }
+        recentItems={
+          isElectronics
+            ? electronicsPool.slice(0, 12)
+            : isVehicle
+              ? vehicleRails.recent.items
+              : propertyRails.recent.items
+        }
+        luxuryItems={
+          isElectronics
+            ? electronicsPool.slice(4, 12)
+            : isVehicle
+              ? vehicleRails.luxury.items.length > 0
+                ? vehicleRails.luxury.items
+                : vehicleRails.featured.items
+              : propertyRails.luxury.items.length > 0
+                ? propertyRails.luxury.items
+                : propertyRails.featured.items
+        }
+        nationwideItems={
+          isElectronics
+            ? electronicsPool
+            : isVehicle
+              ? vehicleRails.nationwide
+              : propertyRails.nationwide
+        }
       />
 
       {/* MOBILE EXPERIENCE */}
@@ -326,10 +385,7 @@ export function HomeMarketplaceExperience({
         <HomeHeroVerticalSelector
           variant="mobile"
           value={heroVertical}
-          onChange={(next) => {
-            setHeroVertical(next);
-            if (next === "vehicle" || next === "property") syncCategory(next);
-          }}
+          onChange={handleHeroVerticalChange}
         />
 
         {/* 4. FEATURED CAROUSEL */}
@@ -338,17 +394,37 @@ export function HomeMarketplaceExperience({
         </MarketplaceSection>
 
         {/* 5. TRENDING CAROUSEL */}
-        <MarketplaceSection title="Trending" href={trendingCopy.href} band="warm">
+        <MarketplaceSection
+          title="Trending"
+          href={isElectronics ? "/electronics" : trendingCopy.href}
+          band="warm"
+        >
           <CarouselRail
-            items={isVehicle ? vehicleRails.trending.items : propertyRails.trending.items}
+            items={
+              isElectronics
+                ? electronicsPool.slice(0, 8)
+                : isVehicle
+                  ? vehicleRails.trending.items
+                  : propertyRails.trending.items
+            }
             kind={kind}
           />
         </MarketplaceSection>
 
         {/* 6. RECENTLY ADDED NEAR YOU CAROUSEL */}
-        <MarketplaceSection title={recentCopy.title} href={recentCopy.href} band="ivory">
+        <MarketplaceSection
+          title={isElectronics ? "Recently added" : recentCopy.title}
+          href={isElectronics ? "/electronics" : recentCopy.href}
+          band="ivory"
+        >
           <CarouselRail
-            items={isVehicle ? vehicleRails.recent.items : propertyRails.recent.items}
+            items={
+              isElectronics
+                ? electronicsPool.slice(0, 10)
+                : isVehicle
+                  ? vehicleRails.recent.items
+                  : propertyRails.recent.items
+            }
             kind={kind}
           />
         </MarketplaceSection>
@@ -362,72 +438,154 @@ export function HomeMarketplaceExperience({
         ) : null}
 
         {/* 8. QUICK FILTERS */}
-        <div className="py-0.5">
-          <QuickFinderBar
-            category={category}
-            onSearch={isVehicle ? handleVehicleSearch : handlePropertySearch}
-            initial={{
-              state: browseInitial.state,
-              city: browseInitial.city,
-              budgetValue: browseInitial.budgetValue,
-              propertyType: browseInitial.propertyType,
-            }}
-            tone="light"
-          />
-        </div>
+        {!isElectronics ? (
+          <div className="py-0.5">
+            <QuickFinderBar
+              category={isVehicle ? "vehicle" : "property"}
+              onSearch={isVehicle ? handleVehicleSearch : handlePropertySearch}
+              initial={{
+                state: browseInitial.state,
+                city: browseInitial.city,
+                budgetValue: browseInitial.budgetValue,
+                propertyType: browseInitial.propertyType,
+              }}
+              tone="light"
+            />
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-navy/10 bg-white px-3 py-3 text-center text-sm text-navy">
+            <Link
+              href="/electronics"
+              className="font-semibold text-gold-dark underline"
+            >
+              Browse electronics listings
+            </Link>
+          </div>
+        )}
 
         {/* 9. PREMIUM PICKS CAROUSEL */}
-        <MarketplaceSection title="Premium Picks" href="/vehicles?featured=1" band="sand">
+        <MarketplaceSection
+          title="Premium Picks"
+          href={isElectronics ? "/electronics" : isVehicle ? "/vehicles?featured=1" : "/search?premium=1"}
+          band="sand"
+        >
           <CarouselRail
-            items={isVehicle ? (vehicleRails.premium.length > 0 ? vehicleRails.premium : vehicleRails.featured.items) : (propertyRails.featuredExtra.length > 0 ? propertyRails.featuredExtra : propertyRails.featured.items)}
+            items={
+              isElectronics
+                ? electronicsPool.slice(3, 11)
+                : isVehicle
+                  ? vehicleRails.premium.length > 0
+                    ? vehicleRails.premium
+                    : vehicleRails.featured.items
+                  : propertyRails.featuredExtra.length > 0
+                    ? propertyRails.featuredExtra
+                    : propertyRails.featured.items
+            }
             kind={kind}
           />
         </MarketplaceSection>
 
-        {/* 10. SUVs CAROUSEL */}
-        <MarketplaceSection title="SUVs" href="/vehicles?category=suv" band="white">
-          <CarouselRail
-            items={isVehicle ? (vehicleRails.suv.length > 0 ? vehicleRails.suv : vehicleRails.recent.items) : propertyRails.recent.items}
-            kind={kind}
-          />
-        </MarketplaceSection>
+        {!isElectronics ? (
+          <>
+            <MarketplaceSection title="SUVs" href="/vehicles?category=suv" band="white">
+              <CarouselRail
+                items={
+                  isVehicle
+                    ? vehicleRails.suv.length > 0
+                      ? vehicleRails.suv
+                      : vehicleRails.recent.items
+                    : propertyRails.recent.items
+                }
+                kind={kind}
+              />
+            </MarketplaceSection>
 
-        {/* 11. PICKUPS CAROUSEL */}
-        <MarketplaceSection title="Pickups" href="/vehicles?category=truck" band="ivory">
-          <CarouselRail
-            items={isVehicle ? (vehicleRails.pickup.length > 0 ? vehicleRails.pickup : vehicleRails.trending.items) : propertyRails.trending.items}
-            kind={kind}
-          />
-        </MarketplaceSection>
+            <MarketplaceSection title="Pickups" href="/vehicles?category=truck" band="ivory">
+              <CarouselRail
+                items={
+                  isVehicle
+                    ? vehicleRails.pickup.length > 0
+                      ? vehicleRails.pickup
+                      : vehicleRails.trending.items
+                    : propertyRails.trending.items
+                }
+                kind={kind}
+              />
+            </MarketplaceSection>
 
-        {/* 12. COMMERCIAL CAROUSEL */}
-        <MarketplaceSection title="Commercial" href="/vehicles?category=commercial" band="warm">
-          <CarouselRail
-            items={isVehicle ? (vehicleRails.commercial.length > 0 ? vehicleRails.commercial : vehicleRails.nationwide) : (propertyRails.commercial.length > 0 ? propertyRails.commercial : propertyRails.nationwide)}
-            kind={kind}
-          />
-        </MarketplaceSection>
+            <MarketplaceSection title="Commercial" href="/vehicles?category=commercial" band="warm">
+              <CarouselRail
+                items={
+                  isVehicle
+                    ? vehicleRails.commercial.length > 0
+                      ? vehicleRails.commercial
+                      : vehicleRails.nationwide
+                    : propertyRails.commercial.length > 0
+                      ? propertyRails.commercial
+                      : propertyRails.nationwide
+                }
+                kind={kind}
+              />
+            </MarketplaceSection>
+          </>
+        ) : null}
 
         {/* 13. LUXURY CAROUSEL */}
-        <MarketplaceSection title="Luxury" href={luxuryCopy.href} band="sand">
+        <MarketplaceSection
+          title="Luxury"
+          href={isElectronics ? "/electronics" : luxuryCopy.href}
+          band="sand"
+        >
           <CarouselRail
-            items={isVehicle ? (vehicleRails.luxury.items.length > 0 ? vehicleRails.luxury.items : vehicleRails.featured.items) : (propertyRails.luxury.items.length > 0 ? propertyRails.luxury.items : propertyRails.featured.items)}
+            items={
+              isElectronics
+                ? electronicsPool.slice(5, 13)
+                : isVehicle
+                  ? vehicleRails.luxury.items.length > 0
+                    ? vehicleRails.luxury.items
+                    : vehicleRails.featured.items
+                  : propertyRails.luxury.items.length > 0
+                    ? propertyRails.luxury.items
+                    : propertyRails.featured.items
+            }
             kind={kind}
           />
         </MarketplaceSection>
 
-        {/* 14. NEARBY CAROUSEL */}
-        <MarketplaceSection title="Nearby · Aba GRA" href="/vehicles" band="white">
+        <MarketplaceSection
+          title={isElectronics ? "More electronics" : "Nearby · Aba GRA"}
+          href={isElectronics ? "/electronics" : isVehicle ? "/vehicles" : "/search"}
+          band="white"
+        >
           <CarouselRail
-            items={isVehicle ? (vehicleRails.nearYou.items.length > 0 ? vehicleRails.nearYou.items : vehicleRails.recent.items) : (propertyRails.nearYou.items.length > 0 ? propertyRails.nearYou.items : propertyRails.recent.items)}
+            items={
+              isElectronics
+                ? electronicsPool.slice(8, 16)
+                : isVehicle
+                  ? vehicleRails.nearYou.items.length > 0
+                    ? vehicleRails.nearYou.items
+                    : vehicleRails.recent.items
+                  : propertyRails.nearYou.items.length > 0
+                    ? propertyRails.nearYou.items
+                    : propertyRails.recent.items
+            }
             kind={kind}
           />
         </MarketplaceSection>
 
-        {/* 15. ALL LISTINGS GRID */}
-        <MarketplaceSection title="All Listings" href={nationwideCopy.href} band="white">
+        <MarketplaceSection
+          title="All Listings"
+          href={isElectronics ? "/electronics" : nationwideCopy.href}
+          band="white"
+        >
           <CarouselRail
-            items={isVehicle ? vehicleRails.nationwide : propertyRails.nationwide}
+            items={
+              isElectronics
+                ? electronicsPool
+                : isVehicle
+                  ? vehicleRails.nationwide
+                  : propertyRails.nationwide
+            }
             kind={kind}
           />
         </MarketplaceSection>

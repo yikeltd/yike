@@ -144,8 +144,6 @@ export function HomeHeroVerticalSelector(props: Props) {
       {cards.map((card) => {
         const selected = value === card.id;
         const Icon = card.icon;
-        const useLink = card.id === "electronics" && card.live && card.href;
-
         const body = (
           <>
             <Image
@@ -187,24 +185,12 @@ export function HomeHeroVerticalSelector(props: Props) {
           !card.live && card.id === "vehicle" && "opacity-80",
         );
 
-        if (useLink && card.href) {
-          return (
-            <Link key={card.id} href={card.href} className={shellClass}>
-              {body}
-            </Link>
-          );
-        }
-
         return (
           <button
             key={card.id}
             type="button"
             disabled={card.id === "vehicle" && !card.live}
             onClick={() => {
-              if (card.id === "electronics" && !card.live) {
-                onChange("electronics");
-                return;
-              }
               if (card.id === "vehicle" && !card.live) return;
               onChange(card.id);
             }}

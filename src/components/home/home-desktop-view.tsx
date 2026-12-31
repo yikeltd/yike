@@ -20,11 +20,14 @@ import {
 import { isLaunchFeatureVisible } from "@/lib/launch-mode";
 
 type Props = {
+  vertical: HomeHeroVertical;
+  onVerticalChange: (next: HomeHeroVertical) => void;
   featuredItems: Property[];
   trendingItems: Property[];
   recentItems: Property[];
   luxuryItems: Property[];
   nationwideItems: Property[];
+  sectionBrowseHref?: string;
 };
 
 const VEHICLE_MAKES = Object.keys(VEHICLE_MAKE_TYPES);
@@ -33,15 +36,17 @@ const VEHICLE_CHIPS = ["All", "Cars", "SUVs", "Trucks"];
 const PROPERTY_CHIPS = ["All", "Houses", "Apartments", "Land", "Commercial"];
 
 export function HomeDesktopView({
+  vertical: category,
+  onVerticalChange,
   featuredItems,
   trendingItems,
   recentItems,
   luxuryItems,
   nationwideItems,
+  sectionBrowseHref = "/search",
 }: Props) {
   const router = useRouter();
   const electronicsLive = isLaunchFeatureVisible("electronics_marketplace");
-  const [category, setCategory] = useState<HomeHeroVertical>("vehicle");
   const [selectedChip, setSelectedChip] = useState("All");
 
   // Filters State
@@ -175,7 +180,7 @@ export function HomeDesktopView({
                 variant="desktop"
                 value={category}
                 onChange={(next) => {
-                  setCategory(next);
+                  onVerticalChange(next);
                   if (next !== "electronics") setSelectedChip("All");
                 }}
               />
@@ -272,11 +277,11 @@ export function HomeDesktopView({
 
       {/* 3. RESTORED DESKTOP LISTING SECTIONS (4 CARDS PER ROW) */}
       <div className="mx-auto max-w-7xl px-8 space-y-6">
-        {renderDesktopSection("Featured", "/search?featured=1", featuredItems)}
-        {renderDesktopSection("Trending", "/search?trending=1", trendingItems)}
-        {renderDesktopSection("Recently Added", "/search", recentItems)}
-        {renderDesktopSection("Premium Picks", "/search?premium=1", luxuryItems)}
-        {renderDesktopSection("All Listings", "/search", nationwideItems)}
+        {renderDesktopSection("Featured", `${sectionBrowseHref}?featured=1`, featuredItems)}
+        {renderDesktopSection("Trending", `${sectionBrowseHref}?trending=1`, trendingItems)}
+        {renderDesktopSection("Recently Added", sectionBrowseHref, recentItems)}
+        {renderDesktopSection("Premium Picks", `${sectionBrowseHref}?premium=1`, luxuryItems)}
+        {renderDesktopSection("All Listings", sectionBrowseHref, nationwideItems)}
       </div>
     </div>
   );
