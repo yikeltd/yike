@@ -221,16 +221,7 @@ export function HomeHeroElectronicsPanel({
           <code className="text-[10px] text-white/85">ENABLE_ELECTRONICS_MARKETPLACE=true</code> is set
           in production.
         </p>
-      ) : (
-        <p className="text-right text-xs">
-          <Link
-            href="/agent/listings/electronics"
-            className="font-semibold text-gold hover:text-gold-light"
-          >
-            Sell electronics
-          </Link>
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
